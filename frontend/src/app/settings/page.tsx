@@ -1,13 +1,22 @@
 'use client';
+
 import { useState, useEffect, FormEvent } from 'react';
-import { motion } from 'framer-motion';
-import { User, Lock, Bell, CreditCard, Shield, Check, AlertCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/lib/api';
 import AppShell from '@/components/layout/AppShell';
 import { Select } from '@/components/ui/Select';
+import {
+  UserGlyphIcon,
+  LockGlyphIcon,
+  BellGlyphIcon,
+  CardGlyphIcon,
+  ShieldLockIcon,
+  ArrowRightLineIcon,
+} from '@/components/ui/PremiumIcons';
 
-type Tab = 'profile'|'security'|'notifications'|'billing';
+type Tab = 'profile' | 'security' | 'notifications' | 'billing';
 
 const CURRENCY_OPTIONS = [
   { value: 'INR', label: 'INR — Indian Rupee' },
@@ -20,182 +29,435 @@ const CURRENCY_OPTIONS = [
   { value: 'SGD', label: 'SGD — Singapore Dollar' },
 ];
 
-function Toast({ msg, type }: { msg:string; type:'success'|'error' }) {
+function Toast({ msg, type }: { msg: string; type: 'success' | 'error' }) {
   return (
-    <motion.div initial={{ opacity:0,y:8 }} animate={{ opacity:1,y:0 }} exit={{ opacity:0 }}
-      style={{ position:'fixed',bottom:'24px',right:'24px',background:type==='success'?'var(--accent2)':'var(--accent3)',color:'#fff',borderRadius:'12px',padding:'12px 18px',fontSize:'13.5px',fontWeight:500,display:'flex',alignItems:'center',gap:'8px',boxShadow:'0 8px 24px rgba(0,0,0,0.4)',zIndex:200 }}>
-      {type==='success'?<Check size={15}/>:<AlertCircle size={15}/>} {msg}
+    <motion.div
+      role="status"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      className={`fixed bottom-6 right-6 z-[200] flex items-center gap-2.5 rounded-2xl px-4 py-3 text-[13.5px] font-medium text-white shadow-xl ${
+        type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'
+      }`}
+    >
+      <span className="h-2 w-2 rounded-full bg-white" />
+      <span>{msg}</span>
     </motion.div>
   );
 }
 
 export default function SettingsPage() {
   const { user } = useAuth();
-  const [tab,   setTab]   = useState<Tab>('profile');
-  const [toast, setToast] = useState<{msg:string;type:'success'|'error'}|null>(null);
-  const [name,  setName]  = useState(user?.name||'');
-  const [curr,  setCurr]  = useState((user as any)?.currency||'INR');
+  const [tab, setTab] = useState<Tab>('profile');
+  const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
+  const [name, setName] = useState(user?.name || '');
+  const [curr, setCurr] = useState((user as any)?.currency || 'INR');
   const [curPw, setCurPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [conPw, setConPw] = useState('');
   const [emailN, setEmailN] = useState(true);
-  const [pushN,  setPushN]  = useState(false);
+  const [pushN, setPushN] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const p=new URLSearchParams(window.location.search);
-    const t=p.get('tab') as Tab; if(t) setTab(t);
+    const p = new URLSearchParams(window.location.search);
+    const t = p.get('tab') as Tab;
+    if (t && ['profile', 'security', 'notifications', 'billing'].includes(t)) {
+      setTab(t);
+    }
   }, []);
 
-  const show = (msg:string,type:'success'|'error') => { setToast({msg,type}); setTimeout(()=>setToast(null),3000); };
+  useEffect(() => {
+    if (user?.name) setName(user.name);
+    if ((user as any)?.currency) setCurr((user as any).currency);
+  }, [user]);
 
-  const saveProfile = async (e:FormEvent) => {
-    e.preventDefault(); setSaving(true);
-    try { await api.patch('/users/profile',{name,currency:curr}); show('Profile updated','success'); }
-    catch { show('Failed to update','error'); }
-    finally { setSaving(false); }
+  const show = (msg: string, type: 'success' | 'error') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
   };
 
-  const savePw = async (e:FormEvent) => {
+  const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    if(newPw!==conPw){show('Passwords do not match','error');return;}
-    if(newPw.length<8){show('Password must be 8+ characters','error');return;}
     setSaving(true);
-    try { await api.patch('/auth/change-password',{currentPassword:curPw,newPassword:newPw}); setCurPw('');setNewPw('');setConPw(''); show('Password changed','success'); }
-    catch(err:any){ show(err.response?.data?.message||'Incorrect current password','error'); }
-    finally { setSaving(false); }
+    try {
+      await api.patch('/users/profile', { name, currency: curr });
+      show('Profile updated', 'success');
+    } catch {
+      show('Failed to update profile', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const savePw = async (e: FormEvent) => {
+    e.preventDefault();
+    if (newPw !== conPw) {
+      show('Passwords do not match', 'error');
+      return;
+    }
+    if (newPw.length < 8) {
+      show('Password must be 8+ characters', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.patch('/auth/change-password', { currentPassword: curPw, newPassword: newPw });
+      setCurPw('');
+      setNewPw('');
+      setConPw('');
+      show('Password updated', 'success');
+    } catch (err: any) {
+      show(err.response?.data?.message || 'Incorrect current password', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const saveNotif = async () => {
     setSaving(true);
-    try { await api.patch('/users/profile',{notificationEmail:emailN,notificationPush:pushN}); show('Preferences saved','success'); }
-    catch { show('Failed to save','error'); }
-    finally { setSaving(false); }
+    try {
+      await api.patch('/users/profile', { notificationEmail: emailN, notificationPush: pushN });
+      show('Preferences saved', 'success');
+    } catch {
+      show('Failed to save preferences', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const inp: React.CSSProperties = { width:'100%',padding:'10px 14px',borderRadius:'10px',border:'1px solid var(--glass-border)',background:'var(--glass)',fontSize:'14px',color:'var(--text)',fontFamily:'inherit',outline:'none',transition:'border-color 0.15s,background 0.15s' };
-  const lbl: React.CSSProperties = { fontSize:'13px',fontWeight:500,color:'var(--text2)',display:'block',marginBottom:'6px' };
-  const fi = (e:any) => { e.currentTarget.style.borderColor='var(--accent)'; e.currentTarget.style.background='var(--glass-hover)'; };
-  const bl = (e:any) => { e.currentTarget.style.borderColor='var(--glass-border)'; e.currentTarget.style.background='var(--glass)'; };
-
   const ITEMS = [
-    { key:'profile' as Tab,      icon:User,       label:'Profile',       desc:'Name, currency, avatar' },
-    { key:'security' as Tab,     icon:Lock,       label:'Security',      desc:'Password & auth' },
-    { key:'notifications' as Tab,icon:Bell,       label:'Notifications', desc:'Email and push alerts' },
-    { key:'billing' as Tab,      icon:CreditCard, label:'Billing',       desc:'Plan and payment' },
+    { key: 'profile' as Tab, icon: UserGlyphIcon, label: 'Profile', desc: 'Name and currency' },
+    { key: 'security' as Tab, icon: LockGlyphIcon, label: 'Security', desc: 'Password & access' },
+    { key: 'notifications' as Tab, icon: BellGlyphIcon, label: 'Notifications', desc: 'Email & push alerts' },
+    { key: 'billing' as Tab, icon: CardGlyphIcon, label: 'Plan', desc: 'Current access' },
   ];
+
+  const initials =
+    user?.name
+      ?.split(' ')
+      .map((n: string) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'FS';
 
   return (
     <AppShell>
-      {/* min-h fills remaining viewport so footer always stays at bottom */}
-      <div style={{ padding:'20px 24px 40px', minHeight:'calc(100vh - 80px)' }}>
-        <h1 style={{ fontSize:'26px',fontWeight:700,letterSpacing:'-0.5px',color:'var(--text)',margin:'0 0 4px' }}>Settings</h1>
-        <p style={{ fontSize:'13px',color:'var(--text2)',marginBottom:'24px' }}>Manage your account preferences</p>
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="mb-7">
+          <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-tight text-[var(--text)]">
+            Settings
+          </h1>
+          <p className="mt-1 text-[14px] text-[var(--text2)]">
+            Manage your account details, security, and notification preferences.
+          </p>
+        </div>
 
-        <div style={{ display:'grid',gridTemplateColumns:'220px 1fr',gap:'16px',alignItems:'start' }}>
-          {/* Sidebar */}
-          <div className="glass-static" style={{ padding:'8px' }}>
-            {ITEMS.map(({key,icon:Icon,label,desc})=>(
-              <button key={key} onClick={()=>setTab(key)}
-                style={{ width:'100%',display:'flex',alignItems:'center',gap:'12px',padding:'12px 13px',borderRadius:'12px',border:'none',cursor:'pointer',fontFamily:'inherit',textAlign:'left',transition:'background 0.15s',background:tab===key?'var(--accent-dim)':'transparent',marginBottom:'2px' }}>
-                <div style={{ width:32,height:32,borderRadius:'9px',background:tab===key?'var(--accent-dim)':'var(--glass)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,transition:'background 0.15s' }}>
-                  <Icon size={15} strokeWidth={2} color={tab===key?'var(--accent)':'var(--text3)'}/>
-                </div>
-                <div>
-                  <p style={{ fontSize:'13px',fontWeight:tab===key?600:500,color:tab===key?'var(--accent)':'var(--text)',margin:0 }}>{label}</p>
-                  <p style={{ fontSize:'11.5px',color:'var(--text3)',margin:'1px 0 0' }}>{desc}</p>
-                </div>
-              </button>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-5 items-start">
+          {/* Sidebar Navigation */}
+          <nav
+            aria-label="Settings sections"
+            className="rounded-[22px] border border-[var(--glass-border)] bg-[var(--surface)] p-2 shadow-[var(--shadow)]"
+          >
+            {ITEMS.map(({ key, icon: Icon, label, desc }) => {
+              const active = tab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative w-full flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors mb-1 last:mb-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                    active
+                      ? 'bg-[var(--accent-dim)] text-[var(--text)]'
+                      : 'text-[var(--text2)] hover:bg-[var(--glass-hover)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                      active
+                        ? 'bg-[var(--accent)] text-white'
+                        : 'bg-[var(--glass-strong)] text-[var(--text2)]'
+                    }`}
+                  >
+                    <Icon size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      className={`text-[13.5px] font-semibold leading-tight ${
+                        active ? 'text-[var(--text)]' : 'text-[var(--text)]'
+                      }`}
+                    >
+                      {label}
+                    </p>
+                    <p className="text-[11.5px] text-[var(--text2)] mt-0.5 truncate">{desc}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
 
-          {/* Content */}
-          <div className="glass-static" style={{ padding:'26px' }}>
-            {tab==='profile' && (
-              <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }}>
-                <h2 style={{ fontSize:'17px',fontWeight:700,marginBottom:'4px',color:'var(--text)' }}>Profile Information</h2>
-                <p style={{ fontSize:'13px',color:'var(--text2)',marginBottom:'22px' }}>Update your personal details</p>
-                <div style={{ display:'flex',alignItems:'center',gap:'14px',marginBottom:'24px',padding:'14px 16px',background:'var(--glass)',borderRadius:'12px',border:'1px solid var(--glass-border)' }}>
-                  <div style={{ width:48,height:48,borderRadius:'12px',background:'linear-gradient(135deg,var(--accent),var(--accent2))',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'18px',fontWeight:700,color:'#fff' }}>
-                    {user?.name?.split(' ').map((n:string)=>n[0]).join('').toUpperCase().slice(0,2)}
-                  </div>
-                  <div>
-                    <p style={{ fontSize:'14px',fontWeight:600,margin:0,color:'var(--text)' }}>{user?.name}</p>
-                    <p style={{ fontSize:'12px',color:'var(--text2)',margin:'2px 0 0' }}>{user?.email}</p>
-                  </div>
-                </div>
-                <form onSubmit={saveProfile} style={{ display:'flex',flexDirection:'column',gap:'16px' }}>
-                  <div style={{ display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px' }}>
-                    <div><label style={lbl}>Full name</label><input value={name} onChange={e=>setName(e.target.value)} style={inp} onFocus={fi} onBlur={bl} placeholder="Your name"/></div>
-                    <div><label style={lbl}>Email address</label><input value={user?.email||''} disabled style={{ ...inp,opacity:0.5,cursor:'not-allowed' }}/></div>
-                  </div>
-                  {/* Currency — uses our custom Select component for consistent styling */}
-                  <div style={{ maxWidth:'220px', position:'relative', zIndex:10 }}>
-                    <Select
-                      label="Currency"
-                      value={curr}
-                      onChange={setCurr}
-                      options={CURRENCY_OPTIONS}
-                    />
-                  </div>
-                  <div><button type="submit" disabled={saving} style={{ padding:'10px 24px',borderRadius:'50px',background:'var(--accent)',color:'#fff',border:'none',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:saving?0.7:1,transition:'filter 0.15s' }} onMouseEnter={e=>(e.currentTarget.style.filter='brightness(1.1)')} onMouseLeave={e=>(e.currentTarget.style.filter='none')}>{saving?'Saving…':'Save changes'}</button></div>
-                </form>
-              </motion.div>
-            )}
+          {/* Content Panel */}
+          <div className="rounded-[24px] border border-[var(--glass-border)] bg-[var(--surface)] p-6 sm:p-8 shadow-[var(--shadow)]">
+            <AnimatePresence mode="wait">
+              {tab === 'profile' && (
+                <motion.div
+                  key="profile"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <h2 className="text-[19px] font-semibold tracking-tight text-[var(--text)]">
+                    Profile information
+                  </h2>
+                  <p className="mt-1 text-[13.5px] text-[var(--text2)] mb-6">
+                    Update your display name and default currency.
+                  </p>
 
-            {tab==='security' && (
-              <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }}>
-                <h2 style={{ fontSize:'17px',fontWeight:700,marginBottom:'4px',color:'var(--text)' }}>Security</h2>
-                <p style={{ fontSize:'13px',color:'var(--text2)',marginBottom:'22px' }}>Keep your account secure</p>
-                <div style={{ padding:'14px 16px',background:'var(--accent2-dim)',borderRadius:'12px',marginBottom:'22px',display:'flex',alignItems:'center',gap:'12px',border:'1px solid var(--accent2-dim)' }}>
-                  <Shield size={17} color="var(--accent2)"/>
-                  <div><p style={{ fontSize:'13px',fontWeight:600,margin:0,color:'var(--text)' }}>Password-based authentication</p><p style={{ fontSize:'12px',color:'var(--text2)',margin:'2px 0 0' }}>Use a strong password of at least 8 characters</p></div>
-                </div>
-                <form onSubmit={savePw} style={{ display:'flex',flexDirection:'column',gap:'14px' }}>
-                  {[['Current password',curPw,setCurPw],['New password',newPw,setNewPw],['Confirm new password',conPw,setConPw]].map(([l,v,s]:any)=>(
-                    <div key={l}><label style={lbl}>{l}</label><input type="password" value={v} onChange={e=>s(e.target.value)} required style={inp} onFocus={fi} onBlur={bl} placeholder="••••••••"/></div>
-                  ))}
-                  <div><button type="submit" disabled={saving} style={{ padding:'10px 24px',borderRadius:'50px',background:'var(--accent)',color:'#fff',border:'none',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:saving?0.7:1 }}>{saving?'Updating…':'Update password'}</button></div>
-                </form>
-              </motion.div>
-            )}
+                  <div className="flex items-center gap-4 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass)] p-4 mb-6">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--accent)] text-[15px] font-semibold text-white">
+                      {initials}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[14.5px] font-semibold text-[var(--text)] truncate">
+                        {user?.name}
+                      </p>
+                      <p className="text-[12.5px] text-[var(--text2)] truncate">{user?.email}</p>
+                    </div>
+                  </div>
 
-            {tab==='notifications' && (
-              <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }}>
-                <h2 style={{ fontSize:'17px',fontWeight:700,marginBottom:'4px',color:'var(--text)' }}>Notifications</h2>
-                <p style={{ fontSize:'13px',color:'var(--text2)',marginBottom:'22px' }}>Choose how you want to be notified</p>
-                {[
-                  { label:'Email notifications',desc:'Daily digests and weekly insights via email',value:emailN,set:setEmailN },
-                  { label:'Push notifications', desc:'Real-time alerts for anomalies and budget warnings',value:pushN,set:setPushN },
-                ].map(({label,desc,value,set})=>(
-                  <div key={label} style={{ display:'flex',alignItems:'center',justifyContent:'space-between',padding:'14px 0',borderBottom:'1px solid var(--glass-border)' }}>
-                    <div><p style={{ fontSize:'14px',fontWeight:500,margin:0,color:'var(--text)' }}>{label}</p><p style={{ fontSize:'12px',color:'var(--text3)',margin:'3px 0 0' }}>{desc}</p></div>
-                    <button onClick={()=>set(!value)} style={{ width:'42px',height:'23px',borderRadius:'11px',border:'none',cursor:'pointer',background:value?'var(--accent)':'var(--glass-strong)',position:'relative',transition:'background 0.2s',flexShrink:0 }}>
-                      <div style={{ width:'17px',height:'17px',borderRadius:'50%',background:'#fff',position:'absolute',top:'3px',left:value?'calc(100% - 20px)':'3px',transition:'left 0.2s',boxShadow:'0 1px 4px rgba(0,0,0,0.3)'}}/>
+                  <form onSubmit={saveProfile} className="space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="settings-name"
+                          className="block text-[13px] font-medium text-[var(--text2)] mb-1.5"
+                        >
+                          Full name
+                        </label>
+                        <input
+                          id="settings-name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Your name"
+                          className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] px-3.5 py-2.5 text-[14px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="settings-email"
+                          className="block text-[13px] font-medium text-[var(--text2)] mb-1.5"
+                        >
+                          Email address
+                        </label>
+                        <input
+                          id="settings-email"
+                          value={user?.email || ''}
+                          disabled
+                          className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] px-3.5 py-2.5 text-[14px] text-[var(--text2)] opacity-60 cursor-not-allowed"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="max-w-[260px] relative z-10">
+                      <Select
+                        label="Currency"
+                        value={curr}
+                        onChange={setCurr}
+                        options={CURRENCY_OPTIONS}
+                      />
+                    </div>
+
+                    <div className="pt-1">
+                      <button
+                        type="submit"
+                        disabled={saving}
+                        className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-[14px] font-semibold text-white hover:brightness-110 transition disabled:opacity-60"
+                      >
+                        {saving ? 'Saving…' : 'Save changes'}
+                      </button>
+                    </div>
+                  </form>
+                </motion.div>
+              )}
+
+              {tab === 'security' && (
+                <motion.div
+                  key="security"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <h2 className="text-[19px] font-semibold tracking-tight text-[var(--text)]">
+                    Security
+                  </h2>
+                  <p className="mt-1 text-[13.5px] text-[var(--text2)] mb-6">
+                    Update your password and keep your account protected.
+                  </p>
+
+                  <div className="flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--accent2-dim)] p-4 mb-6">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent2)] text-white">
+                      <ShieldLockIcon size={18} />
+                    </div>
+                    <div>
+                      <p className="text-[13.5px] font-semibold text-[var(--text)]">
+                        Password-based authentication
+                      </p>
+                      <p className="text-[12px] text-[var(--text2)]">
+                        Use a strong password of at least 8 characters. Changing your password signs out active sessions.
+                      </p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={savePw} className="space-y-4 max-w-[440px]">
+                    {[
+                      { id: 'cur-pw', label: 'Current password', val: curPw, set: setCurPw },
+                      { id: 'new-pw', label: 'New password', val: newPw, set: setNewPw },
+                      { id: 'con-pw', label: 'Confirm new password', val: conPw, set: setConPw },
+                    ].map(({ id, label, val, set }) => (
+                      <div key={id}>
+                        <label
+                          htmlFor={id}
+                          className="block text-[13px] font-medium text-[var(--text2)] mb-1.5"
+                        >
+                          {label}
+                        </label>
+                        <input
+                          id={id}
+                          type="password"
+                          value={val}
+                          onChange={(e) => set(e.target.value)}
+                          required
+                          placeholder="••••••••"
+                          className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass)] px-3.5 py-2.5 text-[14px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                        />
+                      </div>
+                    ))}
+
+                    <div className="pt-2">
+                      <button
+                        type="submit"
+                        disabled={saving}
+                        className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-[14px] font-semibold text-white hover:brightness-110 transition disabled:opacity-60"
+                      >
+                        {saving ? 'Updating…' : 'Update password'}
+                      </button>
+                    </div>
+                  </form>
+                </motion.div>
+              )}
+
+              {tab === 'notifications' && (
+                <motion.div
+                  key="notifications"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <h2 className="text-[19px] font-semibold tracking-tight text-[var(--text)]">
+                    Notifications
+                  </h2>
+                  <p className="mt-1 text-[13.5px] text-[var(--text2)] mb-6">
+                    Choose which alerts you want to receive.
+                  </p>
+
+                  <div className="divide-y divide-[var(--glass-border)]">
+                    {[
+                      {
+                        id: 'notif-email',
+                        label: 'Email notifications',
+                        desc: 'Digests and budget or anomaly summaries via email',
+                        value: emailN,
+                        set: setEmailN,
+                      },
+                      {
+                        id: 'notif-push',
+                        label: 'Push notifications',
+                        desc: 'In-browser alerts for anomalies and budget warnings',
+                        value: pushN,
+                        set: setPushN,
+                      },
+                    ].map(({ id, label, desc, value, set }) => (
+                      <div key={id} className="flex items-center justify-between gap-4 py-4">
+                        <div>
+                          <p className="text-[14px] font-semibold text-[var(--text)]">{label}</p>
+                          <p className="text-[12.5px] text-[var(--text2)] mt-0.5">{desc}</p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={value}
+                          aria-label={label}
+                          onClick={() => set(!value)}
+                          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                            value ? 'bg-[var(--accent)]' : 'bg-[var(--glass-strong)]'
+                          }`}
+                        >
+                          <span
+                            className={`block h-[18px] w-[18px] rounded-full bg-white shadow transition-transform ${
+                              value ? 'translate-x-[22px]' : 'translate-x-[3px]'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-6">
+                    <button
+                      type="button"
+                      onClick={saveNotif}
+                      disabled={saving}
+                      className="rounded-full bg-[var(--accent)] px-6 py-2.5 text-[14px] font-semibold text-white hover:brightness-110 transition disabled:opacity-60"
+                    >
+                      {saving ? 'Saving…' : 'Save preferences'}
                     </button>
                   </div>
-                ))}
-                <div style={{ marginTop:'18px' }}>
-                  <button onClick={saveNotif} disabled={saving} style={{ padding:'10px 24px',borderRadius:'50px',background:'var(--accent)',color:'#fff',border:'none',fontSize:'14px',fontWeight:600,cursor:'pointer',fontFamily:'inherit',opacity:saving?0.7:1 }}>{saving?'Saving…':'Save preferences'}</button>
-                </div>
-              </motion.div>
-            )}
+                </motion.div>
+              )}
 
-            {tab==='billing' && (
-              <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }}>
-                <h2 style={{ fontSize:'17px',fontWeight:700,marginBottom:'4px',color:'var(--text)' }}>Billing</h2>
-                <p style={{ fontSize:'13px',color:'var(--text2)',marginBottom:'22px' }}>Your current plan and usage</p>
-                <div style={{ padding:'20px',background:'var(--accent-dim)',borderRadius:'16px',border:'1px solid var(--accent-dim)' }}>
-                  <p style={{ fontSize:'11px',fontWeight:700,color:'var(--accent)',textTransform:'uppercase',letterSpacing:'0.5px',margin:'0 0 6px' }}>Current Plan</p>
-                  <p style={{ fontSize:'22px',fontWeight:700,color:'var(--text)',margin:'0 0 4px' }}>Free Tier</p>
-                  <p style={{ fontSize:'13px',color:'var(--text2)',margin:0 }}>All core features included. Upgrade for advanced ML predictions and unlimited history.</p>
-                </div>
-              </motion.div>
-            )}
+              {tab === 'billing' && (
+                <motion.div
+                  key="billing"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <h2 className="text-[19px] font-semibold tracking-tight text-[var(--text)]">
+                    Plan &amp; access
+                  </h2>
+                  <p className="mt-1 text-[13.5px] text-[var(--text2)] mb-6">
+                    Your current access level during beta.
+                  </p>
+
+                  <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--accent-dim)] p-6">
+                    <p className="text-[12px] font-semibold text-[var(--accent)] mb-1">
+                      Current access
+                    </p>
+                    <p className="text-[22px] font-semibold text-[var(--text)] mb-2">
+                      Beta Access
+                    </p>
+                    <p className="text-[13.5px] text-[var(--text2)] leading-relaxed mb-4">
+                      All available personal finance tools—transactions, spending summaries, goals, net worth, and forecasts—are enabled during beta. Paid plan pricing has not been published yet.
+                    </p>
+                    <Link
+                      href="/pricing"
+                      className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--accent)] hover:underline underline-offset-4"
+                    >
+                      View pricing details <ArrowRightLineIcon size={14} />
+                    </Link>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
-      {toast && <Toast msg={toast.msg} type={toast.type}/>}
+      <AnimatePresence>{toast && <Toast msg={toast.msg} type={toast.type} />}</AnimatePresence>
     </AppShell>
   );
 }

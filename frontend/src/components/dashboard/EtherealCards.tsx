@@ -1,58 +1,65 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { Plus, ArrowUpRight, ArrowDownRight, RefreshCcw, MoreVertical, CreditCard, X, Music, Tv, Youtube, Package, Sparkles, Cloud, Trash2, Edit2, Check, ExternalLink } from 'lucide-react';
+import * as echarts from 'echarts';
+import type { EChartsOption } from 'echarts';
+import { Plus, MoreVertical, CreditCard, X, Music, Tv, Youtube, Package, Sparkles, Cloud, Trash2, Edit2, Check, ExternalLink } from 'lucide-react';
+import EChart, { getChartTheme } from '@/components/ui/EChart';
+import { ArrowDiagonalIcon, RefreshGlyphIcon, PlusGlyphIcon } from '@/components/ui/PremiumIcons';
+import { useTheme } from '@/hooks/useTheme';
 import { useCurrency } from '@/hooks/useCurrency';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/lib/api';
 import { Select } from '@/components/ui/Select';
 
-export function TotalBalanceCard({ summary, loading, onRefetch }: any) {
+export function TotalBalanceCard({ summary, loading, onRefetch, readOnly = false, animateEntrance = true }: any) {
   const { fmt } = useCurrency();
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+      initial={animateEntrance ? { opacity: 0, y: 16 } : false} animate={animateEntrance ? { opacity: 1, y: 0 } : undefined}
       className="bg-gradient-to-br from-indigo-600 to-violet-700 dark:from-[#b4f68c] dark:to-[#d9f99d] rounded-[32px] p-8 h-full min-h-[240px] flex flex-col justify-between text-white dark:text-[#0A0E17] shadow-[0_20px_50px_-15px_rgba(99,102,241,0.2)] dark:shadow-[0_20px_50px_-15px_rgba(180,246,140,0.15)] relative overflow-hidden transition-all duration-500"
     >
       <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 dark:bg-white/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
 
       <div>
         <p className="text-sm font-medium mb-1 opacity-80">Total balance</p>
-        <p className="text-5xl md:text-6xl font-extrabold tracking-tighter">
+        <p className="text-[clamp(1.75rem,5vw,3.5rem)] font-bold tracking-tight break-words">
           {loading ? '---' : fmt(summary?.totalBalance || 0)}
         </p>
         <p className="text-xs font-semibold mt-3 opacity-80 flex items-center gap-1.5">
-          <ArrowUpRight size={14} /> {fmt(summary?.trends?.income?.value || 0)} revenue from last month
+          <ArrowDiagonalIcon size={13} /> {fmt(summary?.trends?.income?.value || 0)} revenue from last month
         </p>
       </div>
 
-      <div className="flex items-center gap-3 mt-8 relative z-10">
-        <button 
-          onClick={() => alert('Transfer feature is active, proceeding to Gateway...')}
-          className="bg-white/20 dark:bg-black/20 text-white backdrop-blur-md border border-white/20 dark:border-white/10 px-6 py-3 rounded-full text-sm font-bold hover:brightness-110 transition shadow-lg"
+      {!readOnly && <div className="flex flex-wrap items-center gap-3 mt-8 relative z-10">
+        <Link 
+          href="/transactions"
+          className="bg-white/20 dark:bg-black/20 text-white backdrop-blur-md border border-white/20 dark:border-white/10 px-5 py-2.5 rounded-full text-sm font-bold hover:brightness-110 transition shadow-lg"
         >
-          Transfer
-        </button>
-        <button 
-          onClick={() => alert('Top Up request initialized.')}
-          className="bg-white text-[#0A0E17] px-6 py-3 rounded-full text-sm font-bold hover:bg-gray-50 transition shadow-lg flex items-center gap-2"
+          Transactions
+        </Link>
+        <Link 
+          href="/goals"
+          className="bg-white text-[#0A0E17] px-5 py-2.5 rounded-full text-sm font-bold hover:bg-gray-50 transition shadow-lg flex items-center gap-2"
         >
-          Top Up
-        </button>
+          Goals
+        </Link>
         <button 
+          type="button"
           onClick={onRefetch}
+          aria-label="Refresh Balance"
           className="w-11 h-11 bg-white/20 text-white backdrop-blur-md border border-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition shadow-lg ml-auto"
           title="Refresh Balance"
         >
-          <RefreshCcw size={16} className={loading ? 'animate-spin' : ''} />
+          <RefreshGlyphIcon size={16} className={loading ? 'animate-spin' : ''} />
         </button>
-      </div>
+      </div>}
     </motion.div>
   );
 }
 
-export function IncomeExpenseCard({ type, summary, loading }: any) {
+export function IncomeExpenseCard({ type, summary, loading, animateEntrance = true }: any) {
   const { fmt } = useCurrency();
   const isInc = type === 'income';
   const val = isInc ? summary?.monthlyIncome || 0 : summary?.monthlyExpenses || 0;
@@ -60,7 +67,7 @@ export function IncomeExpenseCard({ type, summary, loading }: any) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+      initial={animateEntrance ? { opacity: 0, y: 16 } : false} animate={animateEntrance ? { opacity: 1, y: 0 } : undefined}
       className="bg-white dark:bg-[#131823] border border-black/5 dark:border-white/5 rounded-[28px] p-6 h-[140px] flex flex-col justify-between relative shadow-xl hover:bg-gray-50 dark:hover:bg-white/[0.03] transition group"
     >
       <div className="flex justify-between items-start">
@@ -79,70 +86,161 @@ export function IncomeExpenseCard({ type, summary, loading }: any) {
   );
 }
 
-export function RevenueFlowCard({ moneyFlow, loading }: any) {
+export function RevenueFlowCard({ moneyFlow, loading, animateEntrance = true }: any) {
   const { fmt } = useCurrency();
-  const data = moneyFlow?.length ? moneyFlow : [];
+  const { theme } = useTheme();
+  const data = useMemo(() => (moneyFlow?.length ? moneyFlow : []), [moneyFlow]);
+
+  const isDark =
+    typeof document !== 'undefined'
+      ? document.documentElement.getAttribute('data-theme') === 'dark'
+      : theme === 'dark';
+
+  const option = useMemo<EChartsOption>(() => {
+    const t = getChartTheme(isDark);
+    return {
+      grid: { left: 6, right: 6, top: 14, bottom: 24, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow', shadowStyle: { color: t.axisPointer } },
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBorder,
+        borderWidth: 1,
+        textStyle: { color: t.text, fontSize: 12, fontFamily: 'DM Sans, sans-serif' },
+        extraCssText: `border-radius: 14px; box-shadow: ${t.tooltipShadow}; padding: 10px 14px;`,
+        valueFormatter: (val) => fmt(Number(val ?? 0)),
+      },
+      xAxis: {
+        type: 'category',
+        data: data.map((d: any) => d.label),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: t.textMuted, fontSize: 11, fontWeight: 600, margin: 12 },
+      },
+      yAxis: {
+        type: 'value',
+        splitNumber: 3,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        splitLine: { lineStyle: { color: t.gridLine, type: 'dashed' } },
+        axisLabel: {
+          color: t.textMuted,
+          fontSize: 10,
+          formatter: (v: number) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`),
+        },
+      },
+      series: [
+        {
+          name: 'Income',
+          type: 'bar',
+          barMaxWidth: 22,
+          barGap: '24%',
+          data: data.map((d: any) => d.income),
+          itemStyle: {
+            borderRadius: [7, 7, 3, 3],
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: '#a855f7' },
+              { offset: 1, color: '#6366f1' },
+            ]),
+          },
+        },
+        {
+          name: 'Expenses',
+          type: 'bar',
+          barMaxWidth: 22,
+          data: data.map((d: any) => d.expenses),
+          itemStyle: {
+            borderRadius: [7, 7, 3, 3],
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: '#34d399' },
+              { offset: 1, color: '#10b981' },
+            ]),
+          },
+        },
+      ],
+    };
+  }, [data, isDark, fmt]);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+      initial={animateEntrance ? { opacity: 0, y: 16 } : false} animate={animateEntrance ? { opacity: 1, y: 0 } : undefined}
       className="bg-white dark:bg-[#131823] border border-black/5 dark:border-white/5 rounded-[32px] p-7 shadow-xl hover:shadow-[0_8px_30px_rgba(192,132,252,0.05)] transition"
     >
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <p className="text-lg font-semibold text-gray-900 dark:text-white">Revenue flow</p>
-        <div className="flex gap-2">
-          <div className="bg-black/5 dark:bg-white/5 px-4 py-2 rounded-full text-xs font-semibold text-gray-700 dark:text-white">Monthly</div>
+        <div className="flex items-center gap-4 text-xs font-medium text-gray-500 dark:text-gray-400">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />Income</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />Expenses</span>
         </div>
       </div>
 
-      <div className="h-[180px] w-full">
-        {loading || data.length === 0 ? <div className="w-full h-full flex items-center justify-center text-sm text-gray-400">No data</div> : (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data}>
-              <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'currentColor', opacity: 0.4 }} dy={10} />
-              <Tooltip 
-                cursor={{ fill: 'currentColor', opacity: 0.05 }}
-                contentStyle={{ 
-                  borderRadius: '16px', 
-                  border: '1px solid var(--glass-border)', 
-                  backgroundColor: 'var(--bg, #131823)', 
-                  backdropFilter: 'blur(10px)',
-                  boxShadow: 'var(--shadow)',
-                  color: 'var(--text-color, #ffffff)',
-                  fontSize: '12px',
-                  fontWeight: '700'
-                }}
-                itemStyle={{ color: 'inherit' }}
-                formatter={(v: any) => [fmt(v), 'Amount']}
-              />
-              <Bar dataKey="income" fill="url(#purpleGradient)" radius={[6, 6, 6, 6]} barSize={25} />
-              <Bar dataKey="expenses" fill="url(#greenGradient)" radius={[6, 6, 6, 6]} barSize={25} />
-              <defs>
-                <linearGradient id="purpleGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#c084fc" stopOpacity={1} />
-                  <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0.6} />
-                </linearGradient>
-                <linearGradient id="greenGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#b4f68c" stopOpacity={1} />
-                  <stop offset="100%" stopColor="#4ade80" stopOpacity={0.6} />
-                </linearGradient>
-              </defs>
-            </BarChart>
-          </ResponsiveContainer>
+      <div className="h-[195px] w-full">
+        {loading || data.length === 0 ? (
+          <div className="w-full h-full flex items-center justify-center text-sm text-gray-400">No data</div>
+        ) : (
+          <EChart option={option} />
         )}
       </div>
     </motion.div>
   );
 }
 
-export function ExpenseSplitCard({ overview, summary, loading }: any) {
+const EXPENSE_SPLIT_COLS = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#3b82f6', '#14b8a6'];
+
+export function ExpenseSplitCard({ overview, summary, loading, animateEntrance = true }: any) {
   const { fmt } = useCurrency();
-  const cats = overview?.categories || [];
-  const COLS = ['#c084fc', '#b4f68c', '#fcd34d', '#f472b6', '#60a5fa', '#34d399'];
+  const { theme } = useTheme();
+  const cats = useMemo(() => overview?.categories || [], [overview]);
+
+  const isDark =
+    typeof document !== 'undefined'
+      ? document.documentElement.getAttribute('data-theme') === 'dark'
+      : theme === 'dark';
+
+  const option = useMemo<EChartsOption>(() => {
+    const t = getChartTheme(isDark);
+    return {
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBorder,
+        borderWidth: 1,
+        textStyle: { color: t.text, fontSize: 12, fontFamily: 'DM Sans, sans-serif' },
+        extraCssText: `border-radius: 14px; box-shadow: ${t.tooltipShadow}; padding: 8px 12px;`,
+        formatter: (params: any) => `${params.name}<br/><strong>${fmt(Number(params.value ?? 0))}</strong> (${params.percent}%)`,
+      },
+      series: [
+        {
+          type: 'pie',
+          radius: ['64%', '88%'],
+          center: ['50%', '50%'],
+          padAngle: 3,
+          avoidLabelOverlap: true,
+          itemStyle: {
+            borderRadius: 6,
+            borderColor: t.donutBorder,
+            borderWidth: 2,
+          },
+          label: { show: false },
+          emphasis: {
+            scale: true,
+            scaleSize: 4,
+          },
+          data: cats.length
+            ? cats.map((c: any, i: number) => ({
+                name: c.name,
+                value: c.amount,
+                itemStyle: { color: EXPENSE_SPLIT_COLS[i % EXPENSE_SPLIT_COLS.length] },
+              }))
+            : [{ name: 'No data', value: 1, itemStyle: { color: 'rgba(139,92,246,0.12)' } }],
+        },
+      ],
+    };
+  }, [cats, isDark, fmt]);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+      initial={animateEntrance ? { opacity: 0, y: 16 } : false} animate={animateEntrance ? { opacity: 1, y: 0 } : undefined}
       className="bg-white dark:bg-[#131823] border border-black/5 dark:border-white/5 rounded-[32px] p-7 shadow-xl flex flex-col justify-between"
     >
       <div className="flex items-center justify-between mb-4">
@@ -151,31 +249,12 @@ export function ExpenseSplitCard({ overview, summary, loading }: any) {
       </div>
 
       <div className="flex flex-col md:flex-row items-center gap-6 flex-1">
-        <div className="w-[140px] h-[140px] relative">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={cats.length ? cats : [{ amount: 1 }]} cx="50%" cy="50%" innerRadius={48} outerRadius={68} stroke="none" dataKey="amount" paddingAngle={2}>
-                {cats.length ? cats.map((_: any, i: number) => <Cell key={i} fill={COLS[i % COLS.length]} />) : <Cell fill="rgba(139,92,246,0.05)" />}
-              </Pie>
-              <Tooltip 
-                contentStyle={{ 
-                  borderRadius: '16px', 
-                  border: '1px solid var(--glass-border)', 
-                  backgroundColor: 'var(--bg, #131823)', 
-                  backdropFilter: 'blur(10px)',
-                  boxShadow: 'var(--shadow)',
-                  color: 'var(--text-color, #ffffff)',
-                  fontSize: '12px',
-                  fontWeight: '700'
-                }}
-                formatter={(v: any) => fmt(v)}
-              />
-            </PieChart>
-          </ResponsiveContainer>
+        <div className="w-[154px] h-[154px] relative shrink-0">
+          <EChart option={option} />
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
             <span className="text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-tighter">Total</span>
-            <span className="text-sm font-black text-gray-900 dark:text-white leading-none">
-              {fmt(summary?.monthlyExpenses || 0)}
+            <span className="text-sm font-bold text-gray-900 dark:text-white leading-none mt-0.5">
+              {loading ? '—' : fmt(summary?.monthlyExpenses || 0)}
             </span>
           </div>
         </div>
@@ -185,7 +264,7 @@ export function ExpenseSplitCard({ overview, summary, loading }: any) {
             <div key={i} className="flex flex-col">
               <span className="text-[10px] text-gray-500 dark:text-gray-400 mb-0.5 whitespace-nowrap overflow-hidden text-ellipsis">{c.name}</span>
               <div className="flex items-center gap-1.5">
-                <div className="w-1.5 h-3 rounded-full" style={{ backgroundColor: COLS[i % COLS.length] }} />
+                <div className="w-1.5 h-3 rounded-full" style={{ backgroundColor: EXPENSE_SPLIT_COLS[i % EXPENSE_SPLIT_COLS.length] }} />
                 <span className="text-xs font-bold text-gray-900 dark:text-white">{c.percentage}%</span>
               </div>
             </div>

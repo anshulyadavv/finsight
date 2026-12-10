@@ -1,6 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Plus, Target, Users, Calendar, Edit2, Trash2 } from 'lucide-react';
+import {
+  PlusGlyphIcon,
+  TargetVaultIcon,
+  UsersGlyphIcon,
+  CalendarGlyphIcon,
+  EditGlyphIcon,
+  TrashGlyphIcon,
+} from '@/components/ui/PremiumIcons';
 import { motion, AnimatePresence } from 'framer-motion';
 import AppShell from '@/components/layout/AppShell';
 import { useGoals } from '@/hooks/useGoals';
@@ -55,11 +62,11 @@ export default function GoalsPage() {
           <div style={{ display: 'flex', gap: '10px' }}>
             <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={() => setIsEditing(!isEditing)}
               style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '9px 20px', borderRadius: '50px', background: isEditing ? 'var(--accent)' : 'var(--glass)', color: isEditing ? '#fff' : 'var(--text)', border: '1px solid var(--glass-border)', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}>
-              <Edit2 size={14} strokeWidth={2.5} /> {isEditing ? 'Done Editing' : 'Edit Items'}
+              <EditGlyphIcon size={14} /> {isEditing ? 'Done Editing' : 'Edit Items'}
             </motion.button>
             <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={() => setShowGoalModal(true)}
               style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '9px 20px', borderRadius: '50px', background: 'var(--accent)', color: '#fff', border: 'none', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px var(--accent-dim)' }}>
-              <Plus size={14} strokeWidth={2.5} /> Create Goal
+              <PlusGlyphIcon size={14} /> Create Goal
             </motion.button>
           </div>
         </div>
@@ -68,7 +75,9 @@ export default function GoalsPage() {
           <div>Loading goals...</div>
         ) : goals.length === 0 ? (
           <div className="glass" style={{ padding: '60px 20px', textAlign: 'center', borderRadius: '20px' }}>
-            <Target size={40} style={{ margin: '0 auto 15px', color: 'var(--accent)', opacity: 0.5 }} />
+            <div style={{ margin: '0 auto 15px', color: 'var(--accent)', opacity: 0.65, display: 'flex', justifyContent: 'center' }}>
+              <TargetVaultIcon size={40} />
+            </div>
             <h3 style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text)', marginBottom: '5px' }}>No Goals Set Yet</h3>
             <p style={{ color: 'var(--text3)', fontSize: '14px', marginBottom: '20px' }}>Start tracking what you are saving for.</p>
             <button onClick={() => setShowGoalModal(true)} style={{ padding: '10px 24px', borderRadius: '50px', background: 'var(--glass-strong)', border: '1px solid var(--glass-border)', color: 'var(--text)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
@@ -89,13 +98,13 @@ export default function GoalsPage() {
                 <Link href={`/goals/${goal.id}`} key={goal.id} style={{ textDecoration: 'none' }}>
                   <motion.div whileHover={{ y: -4 }} className="glass hover:bg-glass-hover" style={{ padding: '24px', borderRadius: '20px', transition: 'all 0.2s', cursor: 'pointer' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
-                      <div style={{ width: 44, height: 44, borderRadius: '12px', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Target size={20} color="var(--accent)" />
+                      <div style={{ width: 44, height: 44, borderRadius: '12px', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
+                        <TargetVaultIcon size={20} />
                       </div>
                       <div style={{ display: 'flex', gap: '8px', zIndex: 10 }}>
                       {isShared && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', background: 'var(--glass-strong)', padding: '5px 10px', borderRadius: '20px' }}>
-                          <Users size={12} color="var(--text2)" />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', background: 'var(--glass-strong)', padding: '5px 10px', borderRadius: '20px', color: 'var(--text2)' }}>
+                          <UsersGlyphIcon size={12} />
                           <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text2)' }}>Shared</span>
                         </div>
                       )}
@@ -104,10 +113,10 @@ export default function GoalsPage() {
                           {isEditing && (
                             <motion.div initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} style={{ display: 'flex', overflow: 'hidden' }}>
                               <button onClick={(e) => handleEdit(e, goal)} style={{ background: 'var(--glass)', border: '1px solid var(--glass-border)', borderRadius: '50%', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--text2)', marginRight: 4 }} title="Edit">
-                                <Edit2 size={12} />
+                                <EditGlyphIcon size={12} />
                               </button>
                               <button onClick={(e) => handleDelete(e, goal.id)} style={{ background: 'var(--accent3-dim)', border: 'none', borderRadius: '50%', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--accent3)' }} title="Delete">
-                                <Trash2 size={12} />
+                                <TrashGlyphIcon size={12} />
                               </button>
                             </motion.div>
                           )}
@@ -118,7 +127,7 @@ export default function GoalsPage() {
                     <h3 style={{ fontSize: '18px', fontWeight: 700, margin: '0 0 5px 0', color: 'var(--text)' }}>{goal.title}</h3>
                     
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text3)', fontSize: '13px', marginBottom: '20px' }}>
-                      <Calendar size={14} /> <span>Target: {date}</span>
+                      <CalendarGlyphIcon size={14} /> <span>Target: {date}</span>
                     </div>
                     
                     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: '10px' }}>

@@ -1,6 +1,5 @@
 'use client';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import Cookies from 'js-cookie';
 import { authApi } from '@/lib/api';
 
 interface User { id: string; name: string; email: string; currency: string; }
@@ -20,37 +19,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = Cookies.get('accessToken');
-    if (token) {
-      authApi.me()
-        .then((r) => setUser(r.data.data))
-        .catch(() => { Cookies.remove('accessToken'); Cookies.remove('refreshToken'); })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+    authApi.me()
+      .then((r) => setUser(r.data.data))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
   }, []);
 
   const login = async (email: string, password: string) => {
     const { data } = await authApi.login({ email, password });
-    const { user: u, tokens } = data.data;
-    Cookies.set('accessToken',  tokens.accessToken,  { expires: 1 });
-    Cookies.set('refreshToken', tokens.refreshToken, { expires: 7 });
-    setUser(u);
+    setUser(data.data.user);
   };
 
   const register = async (name: string, email: string, password: string) => {
     const { data } = await authApi.register({ name, email, password });
-    const { user: u, tokens } = data.data;
-    Cookies.set('accessToken',  tokens.accessToken,  { expires: 1 });
-    Cookies.set('refreshToken', tokens.refreshToken, { expires: 7 });
-    setUser(u);
+    setUser(data.data.user);
   };
 
   const logout = async () => {
     try { await authApi.logout(); } catch {}
-    Cookies.remove('accessToken');
-    Cookies.remove('refreshToken');
+    setUser(null);
     window.location.href = '/';
   };
 

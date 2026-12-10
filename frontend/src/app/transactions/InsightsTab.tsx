@@ -1,17 +1,27 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lightbulb, TrendingUp, TrendingDown, AlertTriangle, Zap, DollarSign, ShieldAlert, X, RefreshCw, Layers } from 'lucide-react';
 import { insightsApi } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  ForecastWaveIcon,
+  TrendDownGlyphIcon,
+  AlertGlyphIcon,
+  SparkPulseIcon,
+  WalletGlyphIcon,
+  ShieldLockIcon,
+  CloseGlyphIcon,
+  RefreshGlyphIcon,
+  NetWorthLayersIcon,
+} from '@/components/ui/PremiumIcons';
 
 const TYPE_CFG: Record<string, { label: string; icon: any; color: string; bg: string }> = {
-  spending_pattern: { label: 'Spending', icon: TrendingUp, color: '#a855f7', bg: 'rgba(168, 85, 247, 0.15)' },
-  waste_detection: { label: 'Waste', icon: AlertTriangle, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)' },
-  optimization: { label: 'Optimize', icon: Zap, color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.15)' },
-  saving_tip: { label: 'Savings', icon: DollarSign, color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)' },
-  budget_warning: { label: 'Budget', icon: ShieldAlert, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)' },
-  peer_comparison: { label: 'Peers', icon: TrendingDown, color: '#6366f1', bg: 'rgba(99, 102, 241, 0.15)' },
+  spending_pattern: { label: 'Spending', icon: ForecastWaveIcon, color: '#a855f7', bg: 'rgba(168, 85, 247, 0.15)' },
+  waste_detection: { label: 'Waste', icon: AlertGlyphIcon, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)' },
+  optimization: { label: 'Optimize', icon: SparkPulseIcon, color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.15)' },
+  saving_tip: { label: 'Savings', icon: WalletGlyphIcon, color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)' },
+  budget_warning: { label: 'Budget', icon: ShieldLockIcon, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)' },
+  peer_comparison: { label: 'Peers', icon: TrendDownGlyphIcon, color: '#6366f1', bg: 'rgba(99, 102, 241, 0.15)' },
 };
 
 const SEV_CFG: Record<string, { color: string; bg: string }> = {
@@ -80,7 +90,7 @@ export function InsightsTab() {
               <div className="w-2 h-6 bg-purple-500 rounded-full" />
               <h1 className="text-4xl font-black text-gray-900 dark:text-white tracking-tighter">Insights</h1>
             </div>
-            <p className="text-gray-500 dark:text-ethereal-textMuted font-medium">AI-powered analysis of your spending behavior and financial health</p>
+            <p className="text-gray-500 dark:text-ethereal-textMuted font-medium">Patterns and changes in the transactions you’ve recorded.</p>
           </div>
           <motion.button
             whileHover={{ scale: 1.02 }}
@@ -88,7 +98,7 @@ export function InsightsTab() {
             onClick={refresh}
             className="flex items-center gap-2 px-6 py-3 bg-black dark:bg-white text-white dark:text-black rounded-full font-bold text-sm shadow-xl shadow-black/10 dark:shadow-white/5 transition-all"
           >
-            <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+            <RefreshGlyphIcon size={16} className={refreshing ? 'animate-spin' : ''} />
             {refreshing ? 'Refreshing...' : 'Regenerate Insights'}
           </motion.button>
         </div>
@@ -153,8 +163,8 @@ export function InsightsTab() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 bg-gray-50 dark:bg-white/[0.02] border-2 border-dashed border-gray-200 dark:border-white/5 rounded-[40px]">
-            <div className="w-16 h-16 rounded-3xl bg-gray-100 dark:bg-white/5 flex items-center justify-center mb-4">
-              <Lightbulb size={32} className="text-gray-400" />
+            <div className="w-16 h-16 rounded-3xl bg-gray-100 dark:bg-white/5 flex items-center justify-center mb-4 text-gray-400">
+              <SparkPulseIcon size={28} />
             </div>
             <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Clear Skies</h3>
             <p className="text-gray-500 dark:text-ethereal-textMuted max-w-xs text-center text-sm">No insights found in this category. We{"'"}ll update you as soon as our AI detects something interesting.</p>
@@ -189,7 +199,7 @@ export function InsightsTab() {
                       onClick={(e) => { e.stopPropagation(); dismiss(ins.id); }}
                       className="absolute top-6 right-6 p-2 rounded-xl bg-gray-50 dark:bg-white/5 text-gray-400 hover:text-red-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all active:scale-90"
                     >
-                      <X size={16} strokeWidth={2.5} />
+                      <CloseGlyphIcon size={15} />
                     </button>
 
                     <div className="flex items-start gap-5 mb-6">
@@ -218,7 +228,7 @@ export function InsightsTab() {
                         <div className="p-4 bg-gray-50 dark:bg-white/[0.03] rounded-2xl border border-black/5 dark:border-white/5">
                            <div className="flex items-center justify-between mb-2">
                              <div className="flex items-center gap-2">
-                               <Layers size={14} className="text-purple-500" />
+                               <NetWorthLayersIcon size={14} className="text-purple-500" />
                                <span className="text-xs font-bold text-gray-500 dark:text-ethereal-textMuted uppercase">{ins.data.category || 'Weekend vs Weekday'}</span>
                              </div>
                              <span className={`text-sm font-black ${Number(ins.data.changePct) > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
@@ -239,7 +249,7 @@ export function InsightsTab() {
                         <div className="p-4 bg-purple-50/50 dark:bg-purple-500/[0.04] rounded-2xl border border-purple-100 dark:border-purple-500/10">
                           <div className="flex items-start gap-3">
                             <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-500/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-                              <Lightbulb size={12} className="text-purple-600 dark:text-purple-400" />
+                              <SparkPulseIcon size={12} className="text-purple-600 dark:text-purple-400" />
                             </div>
                             <p className="text-xs leading-relaxed text-gray-600 dark:text-gray-400 font-medium">
                               {ins.data.suggestion}
@@ -251,7 +261,7 @@ export function InsightsTab() {
                       <div className="flex items-center justify-between mt-6">
                         <div className="flex items-center gap-2">
                           <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/5 flex items-center justify-center text-gray-400">
-                             <TrendingUp size={14} />
+                             <ForecastWaveIcon size={14} />
                           </div>
                           <span className="text-xs font-bold text-gray-400 dark:text-ethereal-textMuted">
                             {new Date(ins.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}

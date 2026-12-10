@@ -1,11 +1,20 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { AreaChart, Area, XAxis, YAxis, Tooltip as RTCooltip, ResponsiveContainer } from 'recharts';
-import { ArrowLeft, Plus, Users, Target, Zap } from 'lucide-react';
+import * as echarts from 'echarts';
+import type { EChartsOption } from 'echarts';
 import AppShell from '@/components/layout/AppShell';
 import { useGoals } from '@/hooks/useGoals';
 import { useAuth } from '@/hooks/useAuth';
+import { useTheme } from '@/hooks/useTheme';
+import EChart, { getChartTheme } from '@/components/ui/EChart';
+import {
+  ArrowLeftGlyphIcon,
+  PlusGlyphIcon,
+  UsersGlyphIcon,
+  TargetVaultIcon,
+  SparkPulseIcon,
+} from '@/components/ui/PremiumIcons';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import AddContributionModal from '@/components/dashboard/AddContributionModal';
@@ -17,7 +26,8 @@ export default function GoalDetailPage({ params }: { params?: { id?: string } })
   const id = (routeParams?.id as string) || params?.id || '';
   
   const { user } = useAuth();
-  const { getGoalDetails, addContribution } = useGoals();
+  const { theme } = useTheme();
+  const { getGoalDetails } = useGoals();
   
   const [data, setData] = useState<{ goal: any, progress: any } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,25 +52,74 @@ export default function GoalDetailPage({ params }: { params?: { id?: string } })
     }
   }, [id, fetchDetails]);
 
+  const trajectoryOption = useMemo<EChartsOption>(() => {
+    const t = getChartTheme(theme === 'dark');
+    const saved = data?.progress?.totalSaved ?? 0;
+    const target = Number(data?.goal?.targetAmount ?? 0);
+    return {
+      grid: { left: 10, right: 16, top: 18, bottom: 26, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBorder,
+        borderWidth: 1,
+        textStyle: { color: t.text, fontSize: 12, fontFamily: 'DM Sans, sans-serif' },
+        extraCssText: `border-radius: 14px; box-shadow: ${t.tooltipShadow}; padding: 10px 14px;`,
+        valueFormatter: (val) => fmt(Number(val ?? 0)),
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: ['Start', 'Current', 'Target'],
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: t.textMuted, fontSize: 12, fontWeight: 600, margin: 12 },
+      },
+      yAxis: {
+        type: 'value',
+        splitNumber: 3,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        splitLine: { lineStyle: { color: t.gridLine, type: 'dashed' } },
+        axisLabel: {
+          color: t.textMuted,
+          fontSize: 11,
+          formatter: (v: number) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`),
+        },
+      },
+      series: [
+        {
+          name: 'Saved',
+          type: 'line',
+          smooth: 0.4,
+          symbol: 'circle',
+          symbolSize: 8,
+          data: [0, saved, target],
+          lineStyle: { width: 3, color: '#6366f1' },
+          itemStyle: { color: '#6366f1', borderColor: t.donutBorder, borderWidth: 2 },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(99, 102, 241, 0.35)' },
+              { offset: 1, color: 'rgba(99, 102, 241, 0.02)' },
+            ]),
+          },
+        },
+      ],
+    };
+  }, [data, theme]);
+
   if (loading || !data) return <AppShell><div style={{ padding: 24 }}>Loading...</div></AppShell>;
 
   const { goal, progress } = data;
-  
-  // Dummy chart data representing trajectory based on progress
-  const chartData = [
-    { name: 'Start', value: 0 },
-    { name: 'Current', value: progress.totalSaved },
-    { name: 'Target', value: Number(goal.targetAmount) }
-  ];
 
   return (
     <AppShell>
-      <div style={{ padding: '20px 24px 0' }}>
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6">
         {/* Top Nav */}
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '20px' }}>
           <Link href="/goals" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text2)', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
             <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--glass)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--glass-border)' }}>
-              <ArrowLeft size={16} />
+              <ArrowLeftGlyphIcon size={15} />
             </div>
             Back to Goals
           </Link>
@@ -71,8 +130,8 @@ export default function GoalDetailPage({ params }: { params?: { id?: string } })
           <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                <div style={{ width: 48, height: 48, borderRadius: '14px', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Target size={24} color="var(--accent)" />
+                <div style={{ width: 48, height: 48, borderRadius: '14px', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
+                  <TargetVaultIcon size={24} />
                 </div>
                 <div>
                   <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.5px', color: 'var(--text)', margin: 0 }}>{goal.title}</h1>
@@ -84,7 +143,7 @@ export default function GoalDetailPage({ params }: { params?: { id?: string } })
             <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
               onClick={() => setShowContribModal(true)}
               style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '10px 24px', borderRadius: '50px', background: 'var(--accent)', color: '#fff', border: 'none', fontSize: '14px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px var(--accent-dim)' }}>
-              <Plus size={16} strokeWidth={2.5} /> Add Contribution
+              <PlusGlyphIcon size={16} /> Add Contribution
             </motion.button>
           </div>
 
@@ -112,7 +171,7 @@ export default function GoalDetailPage({ params }: { params?: { id?: string } })
                 <div>
                   <div style={{ fontSize: '13px', color: 'var(--text2)', marginBottom: '5px' }}>Forecasted Completion</div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--accent)' }}>
-                    <Zap size={16} />
+                    <SparkPulseIcon size={16} />
                     <span style={{ fontSize: '16px', fontWeight: 600 }}>{new Date(progress.projectedCompletionDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</span>
                   </div>
                 </div>
@@ -132,29 +191,13 @@ export default function GoalDetailPage({ params }: { params?: { id?: string } })
         </div>
 
         {/* Breakdown & Chart */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 350px', gap: '24px' }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] gap-6">
           
           {/* Chart */}
           <div className="glass" style={{ padding: '24px', borderRadius: '24px' }}>
             <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '20px' }}>Trajectory</h3>
             <div style={{ height: 260 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="var(--accent)" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="name" stroke="var(--text3)" fontSize={12} tickLine={false} axisLine={false} />
-                  <YAxis tickFormatter={(val) => `₹${val/1000}k`} stroke="var(--text3)" fontSize={12} tickLine={false} axisLine={false} />
-                  <RTCooltip 
-                    contentStyle={{ background: 'var(--glass-strong)', border: '1px solid var(--glass-border)', borderRadius: '12px' }}
-                    formatter={(val: number) => fmt(val)}
-                  />
-                  <Area type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={3} fillOpacity={1} fill="url(#colorValue)" />
-                </AreaChart>
-              </ResponsiveContainer>
+              <EChart option={trajectoryOption} />
             </div>
           </div>
 
@@ -162,8 +205,8 @@ export default function GoalDetailPage({ params }: { params?: { id?: string } })
           <div className="glass" style={{ padding: '24px', borderRadius: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Contributors</h3>
-              <button style={{ background: 'var(--glass-strong)', border: '1px solid var(--glass-border)', borderRadius: '50%', padding: '6px', color: 'var(--text)', cursor: 'pointer' }}>
-                <Users size={14} />
+              <button aria-label="Contributors" style={{ background: 'var(--glass-strong)', border: '1px solid var(--glass-border)', borderRadius: '50%', padding: '6px', color: 'var(--text)', cursor: 'pointer' }}>
+                <UsersGlyphIcon size={14} />
               </button>
             </div>
 

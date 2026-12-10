@@ -1,18 +1,29 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { TrendingDown, AlertCircle, RefreshCw, Brain, PiggyBank, Wallet, Target, TrendingUp } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, LineChart, Line, CartesianGrid, Legend } from 'recharts';
+import * as echarts from 'echarts';
+import type { EChartsOption } from 'echarts';
 import { predictionsApi, dashboardApi } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { useTheme } from '@/hooks/useTheme';
 import AppShell from '@/components/layout/AppShell';
+import EChart, { getChartTheme } from '@/components/ui/EChart';
+import {
+  TrendDownGlyphIcon,
+  AlertGlyphIcon,
+  RefreshGlyphIcon,
+  SparkPulseIcon,
+  WalletGlyphIcon,
+  TargetVaultIcon,
+  NetWorthLayersIcon,
+} from '@/components/ui/PremiumIcons';
 
 const fmt = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
-const COLORS = ['#818cf8','#34d399','#60a5fa','#fbbf24','#fb7185','#a78bfa','#94a3b8','#4ade80'];
-const TIP: React.CSSProperties = { borderRadius:12,border:'none',boxShadow:'0 8px 24px rgba(0,0,0,0.5)',background:'var(--surface)',fontSize:12,color:'var(--text)' };
+const COLORS = ['#6366f1','#10b981','#3b82f6','#f59e0b','#f43f5e','#a855f7','#94a3b8','#34d399'];
 
 export default function PredictionsPage() {
   const { user, loading: authLoading } = useAuth();
+  const { theme } = useTheme();
   const [pred,       setPred]       = useState<any>(null);
   const [flow,       setFlow]       = useState<any[]>([]);
   const [loading,    setLoading]    = useState(true);
@@ -35,13 +46,144 @@ export default function PredictionsPage() {
   const savingsRate = pred?.projectedIncome>0 ? ((pred.projectedSavings/pred.projectedIncome)*100).toFixed(1) : '0.0';
   const pct         = pred?.projectedIncome>0 ? Math.min(100,(pred.projectedExpense/pred.projectedIncome)*100) : 0;
 
+  const categoryOption = useMemo<EChartsOption>(() => {
+    const t = getChartTheme(theme === 'dark');
+    const items = pred?.categoryForecasts || [];
+    return {
+      grid: { left: 10, right: 18, top: 8, bottom: 16, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow', shadowStyle: { color: t.axisPointer } },
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBorder,
+        borderWidth: 1,
+        textStyle: { color: t.text, fontSize: 12, fontFamily: 'DM Sans, sans-serif' },
+        extraCssText: `border-radius: 14px; box-shadow: ${t.tooltipShadow}; padding: 8px 12px;`,
+        valueFormatter: (val) => fmt(Number(val ?? 0)),
+      },
+      xAxis: {
+        type: 'value',
+        splitNumber: 3,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        splitLine: { lineStyle: { color: t.gridLine, type: 'dashed' } },
+        axisLabel: {
+          color: t.textMuted,
+          fontSize: 11,
+          formatter: (v: number) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`),
+        },
+      },
+      yAxis: {
+        type: 'category',
+        inverse: true,
+        data: items.map((c: any) => c.category),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: t.text, fontSize: 12, fontWeight: 500 },
+      },
+      series: [
+        {
+          name: 'Projected',
+          type: 'bar',
+          barMaxWidth: 18,
+          data: items.map((c: any, i: number) => ({
+            value: c.projectedAmount,
+            itemStyle: {
+              borderRadius: [0, 8, 8, 0],
+              color: COLORS[i % COLORS.length],
+            },
+          })),
+        },
+      ],
+    };
+  }, [pred, theme]);
+
+  const historyOption = useMemo<EChartsOption>(() => {
+    const t = getChartTheme(theme === 'dark');
+    return {
+      grid: { left: 10, right: 14, top: 34, bottom: 16, containLabel: true },
+      tooltip: {
+        trigger: 'axis',
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBorder,
+        borderWidth: 1,
+        textStyle: { color: t.text, fontSize: 12, fontFamily: 'DM Sans, sans-serif' },
+        extraCssText: `border-radius: 14px; box-shadow: ${t.tooltipShadow}; padding: 10px 14px;`,
+        valueFormatter: (val) => fmt(Number(val ?? 0)),
+      },
+      legend: {
+        top: 0,
+        right: 0,
+        icon: 'circle',
+        itemWidth: 8,
+        itemHeight: 8,
+        textStyle: { color: t.textMuted, fontSize: 12 },
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: flow.map((f: any) => f.label),
+        axisLine: { show: false },
+        axisTick: { show: false },
+        axisLabel: { color: t.textMuted, fontSize: 11, margin: 12 },
+      },
+      yAxis: {
+        type: 'value',
+        splitNumber: 3,
+        axisLine: { show: false },
+        axisTick: { show: false },
+        splitLine: { lineStyle: { color: t.gridLine, type: 'dashed' } },
+        axisLabel: {
+          color: t.textMuted,
+          fontSize: 11,
+          formatter: (v: number) => (v >= 1000 ? `₹${Math.round(v / 1000)}k` : `₹${v}`),
+        },
+      },
+      series: [
+        {
+          name: 'Income',
+          type: 'line',
+          smooth: 0.35,
+          symbolSize: 7,
+          data: flow.map((f: any) => f.income),
+          lineStyle: { width: 2.5, color: '#10b981' },
+          itemStyle: { color: '#10b981' },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(16, 185, 129, 0.22)' },
+              { offset: 1, color: 'rgba(16, 185, 129, 0)' },
+            ]),
+          },
+        },
+        {
+          name: 'Expenses',
+          type: 'line',
+          smooth: 0.35,
+          symbolSize: 7,
+          data: flow.map((f: any) => f.expenses),
+          lineStyle: { width: 2.5, color: '#fb7185' },
+          itemStyle: { color: '#fb7185' },
+        },
+        {
+          name: 'Net',
+          type: 'line',
+          smooth: 0.35,
+          showSymbol: false,
+          data: flow.map((f: any) => f.net),
+          lineStyle: { width: 2, type: 'dashed', color: '#f59e0b' },
+          itemStyle: { color: '#f59e0b' },
+        },
+      ],
+    };
+  }, [flow, theme]);
+
   if (authLoading||!user) return null;
 
   return (
     <AppShell>
       <div style={{ padding:'20px 24px 0' }}>
         {/* Header */}
-        <div style={{ display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'20px' }}>
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div>
             <h1 style={{ fontSize:'26px',fontWeight:700,letterSpacing:'-0.5px',color:'var(--text)',margin:0 }}>Predictions</h1>
             <p style={{ fontSize:'13px',color:'var(--text2)',marginTop:'3px' }}>
@@ -50,26 +192,26 @@ export default function PredictionsPage() {
           </div>
           <motion.button whileHover={{ scale:1.02 }} whileTap={{ scale:0.97 }} onClick={refresh}
             style={{ display:'flex',alignItems:'center',gap:'7px',padding:'9px 18px',borderRadius:'50px',background:'var(--glass)',color:'var(--text)',border:'1px solid var(--glass-border)',fontSize:'13.5px',fontWeight:500,cursor:'pointer',fontFamily:'inherit' }}>
-            <RefreshCw size={13} strokeWidth={2} style={{ animation:refreshing?'spin 1s linear infinite':'none' }}/> Recalculate
+            <RefreshGlyphIcon size={14} className={refreshing ? 'animate-spin' : ''} /> Recalculate
           </motion.button>
         </div>
 
         {/* Budget warning */}
         {pred?.budgetWarning && (
           <motion.div initial={{ opacity:0,y:8 }} animate={{ opacity:1,y:0 }}
-            style={{ background:'var(--accent3-dim)',border:'1px solid var(--accent3)',borderRadius:'14px',padding:'13px 18px',marginBottom:'18px',display:'flex',alignItems:'center',gap:'12px' }}>
-            <AlertCircle size={18} color="var(--accent3)"/>
+            style={{ background:'var(--accent3-dim)',border:'1px solid var(--accent3)',borderRadius:'14px',padding:'13px 18px',marginBottom:'18px',display:'flex',alignItems:'center',gap:'12px',color:'var(--accent3)' }}>
+            <AlertGlyphIcon size={18}/>
             <span style={{ fontSize:'14px',fontWeight:500,color:'var(--accent3)' }}>Overspending risk — Projected expenses exceed income for {pred.nextMonthLabel}</span>
           </motion.div>
         )}
 
         {/* Stat cards */}
-        <div style={{ display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'12px',marginBottom:'16px' }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           {[
-            { label:'Projected Income',   val:pred?fmt(pred.projectedIncome):'—',  icon:<Wallet size={16} color="var(--accent2)"/>,  bg:'var(--accent2-dim)', color:'var(--accent2)' },
-            { label:'Projected Expenses', val:pred?fmt(pred.projectedExpense):'—', icon:<TrendingDown size={16} color="var(--accent3)"/>, bg:'var(--accent3-dim)', color:'var(--accent3)' },
-            { label:'Projected Savings',  val:pred?fmt(pred.projectedSavings):'—', icon:<PiggyBank size={16} color="var(--accent)"/>,  bg:'var(--accent-dim)',  color: pred?.projectedSavings>=0?'var(--accent2)':'var(--accent3)' },
-            { label:'Savings Rate',       val:`${savingsRate}%`,                   icon:<Target size={16} color="var(--accent)"/>,     bg:'var(--accent-dim)',  color:'var(--accent)' },
+            { label:'Projected Income',   val:pred?fmt(pred.projectedIncome):'—',  icon:<span style={{ color:'var(--accent2)',display:'inline-flex' }}><WalletGlyphIcon size={16}/></span>,  bg:'var(--accent2-dim)', color:'var(--accent2)' },
+            { label:'Projected Expenses', val:pred?fmt(pred.projectedExpense):'—', icon:<span style={{ color:'var(--accent3)',display:'inline-flex' }}><TrendDownGlyphIcon size={16}/></span>, bg:'var(--accent3-dim)', color:'var(--accent3)' },
+            { label:'Projected Savings',  val:pred?fmt(pred.projectedSavings):'—', icon:<span style={{ color:'var(--accent)',display:'inline-flex' }}><NetWorthLayersIcon size={16}/></span>,  bg:'var(--accent-dim)',  color: pred?.projectedSavings>=0?'var(--accent2)':'var(--accent3)' },
+            { label:'Savings Rate',       val:`${savingsRate}%`,                   icon:<span style={{ color:'var(--accent)',display:'inline-flex' }}><TargetVaultIcon size={16}/></span>,     bg:'var(--accent-dim)',  color:'var(--accent)' },
           ].map((s,i)=>(
             <motion.div key={s.label} initial={{ opacity:0,y:14 }} animate={{ opacity:1,y:0 }} transition={{ delay:i*0.05 }} className="glass" style={{ padding:'18px' }}>
               <div style={{ display:'flex',alignItems:'center',gap:'10px',marginBottom:'10px' }}>
@@ -86,8 +228,8 @@ export default function PredictionsPage() {
         {/* Progress bar */}
         <motion.div initial={{ opacity:0,y:8 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.1 }} className="glass" style={{ padding:'22px',marginBottom:'16px' }}>
           <div style={{ display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'14px' }}>
-            <div style={{ display:'flex',alignItems:'center',gap:'10px' }}>
-              <Brain size={18} color="var(--accent)"/>
+            <div style={{ display:'flex',alignItems:'center',gap:'10px',color:'var(--accent)' }}>
+              <SparkPulseIcon size={18}/>
               <span style={{ fontSize:'15px',fontWeight:700,color:'var(--text)' }}>Expense Budget Utilization</span>
             </div>
             {pred && (
@@ -110,42 +252,26 @@ export default function PredictionsPage() {
         </motion.div>
 
         {/* Charts row */}
-        <div style={{ display:'grid',gridTemplateColumns:'1fr 1fr',gap:'14px',marginBottom:'16px' }}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-4">
           <motion.div initial={{ opacity:0,y:8 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.12 }} className="glass" style={{ padding:'22px' }}>
             <p style={{ fontSize:'15px',fontWeight:700,color:'var(--text)',marginBottom:'16px' }}>Category Forecast</p>
-            {loading ? <div className="skeleton" style={{ height:220 }}/> : !pred?.categoryForecasts?.length ? (
-              <div style={{ height:220,display:'flex',alignItems:'center',justifyContent:'center',color:'var(--text3)',fontSize:'14px' }}>Not enough data yet</div>
+            {loading ? <div className="skeleton" style={{ height:240 }}/> : !pred?.categoryForecasts?.length ? (
+              <div style={{ height:240,display:'flex',alignItems:'center',justifyContent:'center',color:'var(--text3)',fontSize:'14px' }}>Not enough data yet</div>
             ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={pred.categoryForecasts} layout="vertical" margin={{ left:10 }}>
-                  <XAxis type="number" tick={{ fontSize:11,fill:'var(--text3)' }} axisLine={false} tickLine={false} tickFormatter={v=>v>=1000?`₹${v/1000}k`:`₹${v}`}/>
-                  <YAxis type="category" dataKey="category" tick={{ fontSize:12,fill:'var(--text2)' }} axisLine={false} tickLine={false} width={80}/>
-                  <Tooltip formatter={(v:any)=>fmt(v)} contentStyle={TIP} cursor={{ fill:'var(--glass-hover)' }}/>
-                  <Bar dataKey="projectedAmount" radius={[0,6,6,0]}>
-                    {pred.categoryForecasts.map((_:any,i:number)=><Cell key={i} fill={COLORS[i%COLORS.length]}/>)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              <div style={{ height:240 }}>
+                <EChart option={categoryOption} />
+              </div>
             )}
           </motion.div>
 
           <motion.div initial={{ opacity:0,y:8 }} animate={{ opacity:1,y:0 }} transition={{ delay:0.14 }} className="glass" style={{ padding:'22px' }}>
             <p style={{ fontSize:'15px',fontWeight:700,color:'var(--text)',marginBottom:'16px' }}>6-Month History</p>
-            {loading ? <div className="skeleton" style={{ height:220 }}/> : !flow.length ? (
-              <div style={{ height:220,display:'flex',alignItems:'center',justifyContent:'center',color:'var(--text3)',fontSize:'14px' }}>Not enough data yet</div>
+            {loading ? <div className="skeleton" style={{ height:240 }}/> : !flow.length ? (
+              <div style={{ height:240,display:'flex',alignItems:'center',justifyContent:'center',color:'var(--text3)',fontSize:'14px' }}>Not enough data yet</div>
             ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={flow}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--glass-border)"/>
-                  <XAxis dataKey="label" tick={{ fontSize:11,fill:'var(--text3)' }} axisLine={false} tickLine={false}/>
-                  <YAxis tick={{ fontSize:11,fill:'var(--text3)' }} axisLine={false} tickLine={false} tickFormatter={v=>v>=1000?`₹${v/1000}k`:v}/>
-                  <Tooltip formatter={(v:any)=>fmt(v)} contentStyle={TIP} cursor={{ stroke:'var(--glass-border)' }}/>
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize:12,color:'var(--text2)' }}/>
-                  <Line type="monotone" dataKey="income"   stroke="var(--accent2)" strokeWidth={2.5} dot={{ r:4,fill:'var(--accent2)' }} name="Income"/>
-                  <Line type="monotone" dataKey="expenses" stroke="var(--accent3)" strokeWidth={2.5} dot={{ r:4,fill:'var(--accent3)' }} name="Expenses"/>
-                  <Line type="monotone" dataKey="net"      stroke="var(--amber)"   strokeWidth={2} strokeDasharray="5 5" dot={false} name="Net"/>
-                </LineChart>
-              </ResponsiveContainer>
+              <div style={{ height:240 }}>
+                <EChart option={historyOption} />
+              </div>
             )}
           </motion.div>
         </div>

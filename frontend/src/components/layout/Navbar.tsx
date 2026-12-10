@@ -162,15 +162,18 @@ export default function Navbar({ activeTab, onTabChange }: Props) {
             className="absolute right-0 top-0 h-11 bg-gray-100/80 dark:bg-[#131823] dark:border border-white/10 rounded-full flex items-center shadow-inner overflow-hidden z-[60]"
           >
             <button
+              type="button"
+              aria-label="Toggle search"
+              aria-expanded={searchOpen}
               onClick={() => setSearchOpen(!searchOpen)}
               className="w-11 h-11 flex-shrink-0 flex items-center justify-center text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
               <Search size={18} />
             </button>
             <input
+              aria-label="Search transactions and insights"
               placeholder="Search anything..."
-              className="flex-1 min-w-0 h-full !bg-transparent !border-none !outline-none !shadow-none !ring-0 text-sm text-gray-900 dark:text-white pr-4 placeholder:text-gray-400 font-medium"
-              style={{ background: 'none', border: 'none', boxShadow: 'none' }}
+              className="flex-1 min-w-0 h-full bg-transparent border-none outline-none shadow-none ring-0 text-sm text-gray-900 dark:text-white pr-4 placeholder:text-gray-400 font-medium"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setSearchOpen(true)}
@@ -184,7 +187,7 @@ export default function Navbar({ activeTab, onTabChange }: Props) {
                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="absolute right-0 top-full mt-3 w-[450px] bg-white dark:bg-[#131823] border border-gray-200 dark:border-white/10 rounded-[24px] shadow-2xl overflow-hidden z-[100]"
+                className="absolute right-0 top-full mt-3 w-[min(92vw,420px)] bg-white dark:bg-[#131823] border border-gray-200 dark:border-white/10 rounded-[24px] shadow-2xl overflow-hidden z-[100]"
               >
                 <div className="p-4 max-h-[500px] overflow-y-auto">
                   {searching ? (

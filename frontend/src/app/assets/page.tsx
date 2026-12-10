@@ -1,30 +1,42 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, TrendingUp, TrendingDown, Landmark, Wallet, Shield, Edit2, Trash2 } from 'lucide-react';
+import type { EChartsOption } from 'echarts';
 import AppShell from '@/components/layout/AppShell';
 import { useAssets } from '@/hooks/useAssets';
 import { useAuth } from '@/hooks/useAuth';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { useTheme } from '@/hooks/useTheme';
+import EChart, { getChartTheme } from '@/components/ui/EChart';
+import {
+  PlusGlyphIcon,
+  ForecastWaveIcon,
+  TrendDownGlyphIcon,
+  NetWorthLayersIcon,
+  WalletGlyphIcon,
+  ShieldLockIcon,
+  EditGlyphIcon,
+  TrashGlyphIcon,
+} from '@/components/ui/PremiumIcons';
 import AddAssetModal from '@/components/dashboard/AddAssetModal';
 
-const COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#6366f1', '#14b8a6', '#f43f5e'];
+const COLORS = ['#10b981', '#6366f1', '#3b82f6', '#f59e0b', '#ec4899', '#14b8a6', '#f43f5e', '#8b5cf6'];
 
 const ASSET_ICONS: Record<string, any> = {
-  BANK: Landmark,
-  STOCK: TrendingUp,
-  ETF: TrendingUp,
-  GOLD: Shield,
-  PROPERTY: Landmark,
-  FD: Wallet,
-  RSU: TrendingUp,
-  INSURANCE: Shield
+  BANK: NetWorthLayersIcon,
+  STOCK: ForecastWaveIcon,
+  ETF: ForecastWaveIcon,
+  GOLD: ShieldLockIcon,
+  PROPERTY: NetWorthLayersIcon,
+  FD: WalletGlyphIcon,
+  RSU: ForecastWaveIcon,
+  INSURANCE: ShieldLockIcon,
 };
 
 const fmt = (n: number) => '₹' + Math.abs(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function AssetsPage() {
   const { user, loading: authLoading } = useAuth();
+  const { theme } = useTheme();
   const { netWorthData, assets, liabilities, incomeSources, loading, fetchAll, deleteAsset, deleteLiability, deleteIncomeSource } = useAssets();
   
   // Setup modal states here ...
@@ -55,18 +67,58 @@ export default function AssetsPage() {
     fetchAll();
   }, [fetchAll]);
 
-  if (authLoading || !user) return null;
+  const pieData = useMemo(
+    () =>
+      netWorthData?.breakdown?.assetsByType
+        ? Object.entries(netWorthData.breakdown.assetsByType)
+            .map(([name, value]) => ({ name, value: Number(value) }))
+            .filter((d) => d.value > 0)
+        : [],
+    [netWorthData],
+  );
 
-  const pieData = netWorthData?.breakdown?.assetsByType
-    ? Object.entries(netWorthData.breakdown.assetsByType)
-        .map(([name, value]) => ({ name, value }))
-        .filter(d => (d.value as number) > 0)
-    : [];
+  const assetChartOption = useMemo<EChartsOption>(() => {
+    const t = getChartTheme(theme === 'dark');
+    return {
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBorder,
+        borderWidth: 1,
+        textStyle: { color: t.text, fontSize: 12, fontFamily: 'DM Sans, sans-serif' },
+        extraCssText: `border-radius: 14px; box-shadow: ${t.tooltipShadow}; padding: 8px 12px;`,
+        formatter: (params: any) =>
+          `${params.name}<br/><strong>${fmt(Number(params.value ?? 0))}</strong> (${params.percent}%)`,
+      },
+      series: [
+        {
+          type: 'pie',
+          radius: ['62%', '86%'],
+          center: ['50%', '50%'],
+          padAngle: 3,
+          itemStyle: {
+            borderRadius: 6,
+            borderColor: t.donutBorder,
+            borderWidth: 2,
+          },
+          label: { show: false },
+          emphasis: { scale: true, scaleSize: 5 },
+          data: pieData.map((d, index) => ({
+            name: d.name,
+            value: d.value,
+            itemStyle: { color: COLORS[index % COLORS.length] },
+          })),
+        },
+      ],
+    };
+  }, [pieData, theme]);
+
+  if (authLoading || !user) return null;
 
   return (
     <AppShell>
-      <div style={{ padding: '20px 24px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 py-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
           <div>
             <h1 style={{ fontSize: '26px', fontWeight: 700, letterSpacing: '-0.5px', color: 'var(--text)', margin: 0 }}>Asset Management</h1>
             <p style={{ fontSize: '13px', color: 'var(--text2)', marginTop: '3px' }}>Your net worth and portfolio</p>
@@ -74,11 +126,11 @@ export default function AssetsPage() {
           <div style={{ display: 'flex', gap: '10px' }}>
             <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={() => setIsEditing(!isEditing)}
               style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '9px 20px', borderRadius: '50px', background: isEditing ? 'var(--accent)' : 'var(--glass)', color: isEditing ? '#fff' : 'var(--text)', border: '1px solid var(--glass-border)', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}>
-              <Edit2 size={14} strokeWidth={2.5} /> {isEditing ? 'Done Editing' : 'Edit Items'}
+              <EditGlyphIcon size={14} /> {isEditing ? 'Done Editing' : 'Edit Items'}
             </motion.button>
             <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }} onClick={() => setShowAssetModal(true)}
               style={{ display: 'flex', alignItems: 'center', gap: '7px', padding: '9px 20px', borderRadius: '50px', background: 'var(--accent)', color: '#fff', border: 'none', fontSize: '13.5px', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', boxShadow: '0 4px 16px var(--accent-dim)' }}>
-              <Plus size={14} strokeWidth={2.5} /> Add Asset
+              <PlusGlyphIcon size={14} /> Add Asset
             </motion.button>
           </div>
         </div>
@@ -86,19 +138,19 @@ export default function AssetsPage() {
         {loading && !netWorthData ? (
           <div>Loading assets...</div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 350px', gap: '20px', alignItems: 'start' }}>
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] gap-5 items-start">
             {/* Left Column: Flow Cards + Lists */}
             <div>
               {/* Top summary row */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '15px', marginBottom: '20px' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
                 {[
-                  { label: 'Total Net Worth', val: fmt(netWorthData?.netWorth), icon: Landmark, color: 'var(--accent2)' },
-                  { label: 'Total Assets', val: fmt(netWorthData?.totalAssets), icon: TrendingUp, color: 'var(--accent)' },
-                  { label: 'Total Liabilities', val: fmt(netWorthData?.totalLiabilities), icon: TrendingDown, color: 'var(--accent3)' },
+                  { label: 'Total Net Worth', val: fmt(netWorthData?.netWorth), icon: NetWorthLayersIcon, color: 'var(--accent2)' },
+                  { label: 'Total Assets', val: fmt(netWorthData?.totalAssets), icon: ForecastWaveIcon, color: 'var(--accent)' },
+                  { label: 'Total Liabilities', val: fmt(netWorthData?.totalLiabilities), icon: TrendDownGlyphIcon, color: 'var(--accent3)' },
                 ].map((s, i) => (
                   <div key={i} className="glass" style={{ padding: '20px', borderRadius: '20px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                      <s.icon size={18} color={s.color} />
+                      <span style={{ color: s.color, display: 'inline-flex' }}><s.icon size={18} /></span>
                       <span style={{ fontSize: '13px', color: 'var(--text2)', fontWeight: 500 }}>{s.label}</span>
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text)', letterSpacing: '-0.5px' }}>{s.val}</div>
@@ -114,11 +166,11 @@ export default function AssetsPage() {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                     {assets.map((asset) => {
-                      const Icon = ASSET_ICONS[asset.type] || Wallet;
+                      const Icon = ASSET_ICONS[asset.type] || WalletGlyphIcon;
                       return (
                         <div key={asset.id} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: '15px', alignItems: 'center', padding: '12px', background: 'var(--glass-strong)', borderRadius: '12px' }}>
-                          <div style={{ width: 40, height: 40, borderRadius: '10px', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <Icon size={18} color="var(--accent)" />
+                          <div style={{ width: 40, height: 40, borderRadius: '10px', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent)' }}>
+                            <Icon size={18} />
                           </div>
                           <div>
                             <div style={{ fontSize: '14px', fontWeight: 600 }}>{asset.name}</div>
@@ -132,10 +184,10 @@ export default function AssetsPage() {
                               {isEditing && (
                                 <motion.div initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} style={{ display: 'flex', gap: '4px', overflow: 'hidden' }}>
                                   <button onClick={() => handleEdit(asset, 'asset')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', padding: '5px' }} title="Edit">
-                                    <Edit2 size={12} />
+                                    <EditGlyphIcon size={13} />
                                   </button>
                                   <button onClick={() => handleDelete(asset.id, 'asset')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent3)', padding: '5px' }} title="Delete">
-                                    <Trash2 size={12} />
+                                    <TrashGlyphIcon size={13} />
                                   </button>
                                 </motion.div>
                               )}
@@ -149,7 +201,7 @@ export default function AssetsPage() {
               </div>
 
               {/* Liabilities & Income lists would go here ... */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="glass" style={{ padding: '20px', borderRadius: '20px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '15px' }}>Liabilities</h3>
                   {liabilities.length === 0 ? (
@@ -166,10 +218,10 @@ export default function AssetsPage() {
                                 {isEditing && (
                                   <motion.div initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} style={{ display: 'flex', overflow: 'hidden' }}>
                                     <button onClick={() => handleEdit(l, 'liability')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', padding: '2px' }} title="Edit">
-                                      <Edit2 size={10} />
+                                      <EditGlyphIcon size={12} />
                                     </button>
                                     <button onClick={() => handleDelete(l.id, 'liability')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent3)', padding: '2px' }} title="Delete">
-                                      <Trash2 size={10} />
+                                      <TrashGlyphIcon size={12} />
                                     </button>
                                   </motion.div>
                                 )}
@@ -199,10 +251,10 @@ export default function AssetsPage() {
                           {isEditing && (
                             <motion.div initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: 'auto' }} exit={{ opacity: 0, width: 0 }} style={{ display: 'flex', overflow: 'hidden' }}>
                               <button onClick={() => handleEdit(s, 'income')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text2)', padding: '2px' }} title="Edit">
-                                <Edit2 size={10} />
+                                <EditGlyphIcon size={12} />
                               </button>
                               <button onClick={() => handleDelete(s.id, 'income')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent3)', padding: '2px' }} title="Delete">
-                                <Trash2 size={10} />
+                                <TrashGlyphIcon size={12} />
                               </button>
                             </motion.div>
                           )}
@@ -220,20 +272,8 @@ export default function AssetsPage() {
               
               {pieData.length > 0 ? (
                 <div style={{ height: 280, position: 'relative' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={pieData} innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value" stroke="none">
-                        {pieData.map((e, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        formatter={(val: number) => fmt(val)}
-                        contentStyle={{ background: 'var(--glass-strong)', border: '1px solid var(--glass-border)', borderRadius: '12px', color: 'var(--text)' }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center' }}>
+                  <EChart option={assetChartOption} />
+                  <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', textAlign: 'center', pointerEvents: 'none' }}>
                     <div style={{ fontSize: '11px', color: 'var(--text2)',textTransform: 'uppercase', letterSpacing: '1px' }}>Total</div>
                     <div style={{ fontSize: '16px', fontWeight: 700 }}>{fmt(netWorthData?.totalAssets)}</div>
                   </div>

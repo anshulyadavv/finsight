@@ -7,7 +7,8 @@ import { useAuth } from '@/hooks/useAuth';
 import dynamic from 'next/dynamic';
 const WatcherRobot = dynamic(() => import('@/components/auth/WatcherRobot'), { ssr: false });
 import Logo from '@/components/ui/Logo';
-import { ArrowRight, Github, Mail } from 'lucide-react';
+import BackHomeLink from '@/components/layout/BackHomeLink';
+import { ArrowRight } from 'lucide-react';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -33,11 +34,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex selection:bg-violet-200 selection:text-violet-900 font-sans bg-white overflow-y-auto">
-      
-      {/* Noise Overlay */}
-      <div className="fixed inset-0 pointer-events-none z-[100] opacity-[0.03] mix-blend-overlay" style={{ backgroundImage: "url('data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noiseFilter\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.8\' numOctaves=\'3\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noiseFilter)\'/%3E%3C/svg%3E')" }} />
-
+    <div className="min-h-screen flex selection:bg-indigo-200 selection:text-indigo-950 font-sans bg-white overflow-y-auto">
       {/* Left side: Form */}
       <div className="w-full md:w-1/2 flex items-center justify-center p-6 lg:p-12 relative z-10 bg-white shadow-[20px_0_60px_rgba(0,0,0,0.02)]">
         <motion.div 
@@ -47,11 +44,12 @@ export default function LoginPage() {
           className="w-full max-w-sm"
         >
           <div className="mb-6">
-            <Link href="/" className="inline-block mb-6 group focus:outline-none">
-              <Logo variant="light" />
-            </Link>
-            <h1 className="text-[32px] font-black tracking-tighter leading-none text-gray-900 mb-2">Welcome back</h1>
-            <p className="text-[14px] text-gray-600 font-medium tracking-tight">Enter your details for your intelligence dashboard.</p>
+            <div className="flex items-center justify-between gap-3 mb-6">
+              <Link href="/" className="inline-block group focus:outline-none"><Logo variant="light" /></Link>
+              <BackHomeLink />
+            </div>
+            <h1 className="text-[30px] font-semibold tracking-tight leading-tight text-slate-900 mb-2">Welcome back</h1>
+            <p className="text-[14px] text-slate-600">Sign in to review your transactions, goals, and financial overview.</p>
           </div>
 
           <AnimatePresence>
@@ -70,52 +68,42 @@ export default function LoginPage() {
 
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <div className="relative group">
+              <label htmlFor="login-email" className="block text-[13px] font-medium text-slate-700 mb-1.5">Email address</label>
               <input 
+                id="login-email"
                 type="email" value={email} onChange={e => setEmail(e.target.value)} required 
-                placeholder="Email address" 
-                className="w-full px-5 py-4 rounded-[16px] border border-gray-100 bg-[#FBFBFC] focus:bg-white focus:border-gray-900 focus:ring-4 focus:ring-gray-900/5 shadow-sm text-[14px] font-bold outline-none transition-all placeholder:text-gray-500 placeholder:font-medium text-gray-900"
+                placeholder="you@example.com" 
+                className="w-full px-4 py-3.5 rounded-[14px] border border-slate-200 bg-[#F8FAFD] focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 text-[14px] font-medium outline-none transition-all placeholder:text-slate-400 text-slate-900"
               />
             </div>
             <div className="relative group">
+              <label htmlFor="login-password" className="block text-[13px] font-medium text-slate-700 mb-1.5">Password</label>
               <input 
+                id="login-password"
                 type="password" value={password} onChange={e => setPassword(e.target.value)} required 
-                placeholder="Password" 
-                className="w-full px-5 py-4 rounded-[16px] border border-gray-100 bg-[#FBFBFC] focus:bg-white focus:border-gray-900 focus:ring-4 focus:ring-gray-900/5 shadow-sm text-[14px] font-bold outline-none transition-all placeholder:text-gray-500 placeholder:font-medium text-gray-900"
+                placeholder="Enter your password" 
+                className="w-full px-4 py-3.5 rounded-[14px] border border-slate-200 bg-[#F8FAFD] focus:bg-white focus:border-slate-900 focus:ring-4 focus:ring-slate-900/5 text-[14px] font-medium outline-none transition-all placeholder:text-slate-400 text-slate-900"
                 onFocus={() => setPasswordFocused(true)}
                 onBlur={() => setPasswordFocused(false)}
               />
             </div>
             
             <div className="flex justify-end -mt-1">
-              <a href="#" className="text-[12px] font-bold text-gray-500 hover:text-gray-900 transition-colors">Forgot Password?</a>
+              <Link href="/support" className="text-[12.5px] font-medium text-slate-500 hover:text-slate-900 transition-colors">Need help signing in?</Link>
             </div>
 
             <button 
               type="submit" disabled={loading}
-              className="w-full bg-gray-900 text-white rounded-full py-4 text-[15px] font-bold shadow-[0_12px_24px_-8px_rgba(0,0,0,0.3)] hover:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.4)] hover:-translate-y-0.5 transition-all duration-300 disabled:opacity-70 flex items-center justify-center gap-2"
+              style={{ ['--cta-hover-bg' as string]: '#4f46e5' }}
+              className="cta-sweep w-full bg-slate-900 text-white rounded-full py-3.5 text-[15px] font-semibold shadow-sm disabled:opacity-70 flex items-center justify-center gap-2"
             >
-              {loading ? 'Authenticating...' : 'Sign in'}
-              {!loading && <ArrowRight size={16} className="text-gray-500" />}
+              {loading ? 'Signing in...' : 'Sign in'}
+              {!loading && <ArrowRight size={16} />}
             </button>
           </form>
 
-          <div className="mt-8 flex items-center justify-center text-[11px] font-black text-gray-500 uppercase tracking-[0.2em] gap-3">
-            <div className="h-px bg-gray-100 flex-1"></div>
-            <span>Continue with</span>
-            <div className="h-px bg-gray-100 flex-1"></div>
-          </div>
-
-          <div className="flex justify-center gap-3 mt-5">
-            <button className="flex-1 h-12 rounded-full border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-900 transition-all flex items-center justify-center gap-2.5 text-[13px] font-bold text-gray-900 shadow-sm">
-              <Mail size={16} className="text-gray-700" /> Google
-            </button>
-            <button className="flex-1 h-12 rounded-full border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-900 transition-all flex items-center justify-center gap-2.5 text-[13px] font-bold text-gray-900 shadow-sm">
-              <Github size={16} className="text-gray-700" /> GitHub
-            </button>
-          </div>
-
-          <p className="mt-8 text-center text-[14px] font-medium text-gray-600">
-            New here? <Link href="/register" className="text-gray-900 font-black hover:underline underline-offset-4">Create account</Link>
+          <p className="mt-8 text-center text-[14px] text-slate-600">
+            New here? <Link href="/register" className="text-slate-900 font-semibold hover:underline underline-offset-4">Create account</Link>
           </p>
         </motion.div>
       </div>
@@ -147,10 +135,10 @@ export default function LoginPage() {
             transition={{ delay: 0.8, duration: 1 }}
             className="text-center z-10 px-10 relative bg-white/10 backdrop-blur-md pb-6 pt-5 rounded-3xl border border-white/20 shadow-xl"
           >
-            <h3 className="text-[24px] font-black text-white tracking-tighter leading-none mb-3 drop-shadow-md">
-              Welcome to <br />FinSight Intelligence.
+            <h3 className="text-[22px] font-semibold text-white tracking-tight leading-snug mb-2 drop-shadow-md">
+              FinSight Personal Finance
             </h3>
-            <p className="text-[14px] font-semibold text-white/90 tracking-tight leading-relaxed">Your financial data, protected by the most advanced automated security protocols.</p>
+            <p className="text-[14px] text-white/90 leading-relaxed">Organize transactions, track goals, and keep your financial picture in view.</p>
           </motion.div>
 
         </div>

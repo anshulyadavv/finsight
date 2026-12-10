@@ -1,45 +1,51 @@
 import axios from 'axios';
-import Cookies from 'js-cookie';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api/v1';
 
+function getCookieValue(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Attach access token to every request
+// Attach double-submit CSRF token on state-changing requests
 api.interceptors.request.use((config) => {
-  const token = Cookies.get('accessToken');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  const method = (config.method || 'get').toUpperCase();
+  if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(method)) {
+    const csrf = getCookieValue('csrfToken');
+    if (csrf) {
+      config.headers['X-CSRF-Token'] = csrf;
+    }
+  }
   return config;
 });
 
-// Auto-refresh on 401
+// Auto-refresh on 401 via HttpOnly refresh cookie
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
     const original = err.config;
-    if (err.response?.status === 401 && !original._retry) {
+    const isAuthCheck =
+      original?.url?.includes('/auth/me') ||
+      original?.url?.includes('/auth/refresh') ||
+      original?.url?.includes('/auth/login') ||
+      original?.url?.includes('/auth/register');
+
+    if (err.response?.status === 401 && original && !original._retry && !original.url?.includes('/auth/refresh')) {
       original._retry = true;
-      const refreshToken = Cookies.get('refreshToken');
-      if (!refreshToken) {
-        Cookies.remove('accessToken');
-        Cookies.remove('refreshToken');
-        window.location.href = '/login';
-        return Promise.reject(err);
-      }
       try {
-        const { data } = await axios.post(`${API_URL}/auth/refresh`, { refreshToken });
-        const tokens = data.data.tokens ?? data.data;
-        Cookies.set('accessToken', tokens.accessToken, { expires: 1 });
-        Cookies.set('refreshToken', tokens.refreshToken, { expires: 7 });
-        original.headers.Authorization = `Bearer ${tokens.accessToken}`;
+        await axios.post(`${API_URL}/auth/refresh`, {}, { withCredentials: true });
         return api(original);
       } catch {
-        Cookies.remove('accessToken');
-        Cookies.remove('refreshToken');
-        window.location.href = '/login';
+        if (!isAuthCheck && typeof window !== 'undefined') {
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(err);

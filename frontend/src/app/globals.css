@@ -31,8 +31,8 @@
 
   /* Text */
   --text:          #e6edf3;
-  --text2:         #8b949e;
-  --text3:         #3d444d;
+  --text2:         #b1bac4;
+  --text3:         #8b949e;
 
   /* Shadows */
   --shadow:        0 4px 24px rgba(0,0,0,0.5);
@@ -62,8 +62,8 @@ html:not(.dark) {
   --amber-dim:     rgba(217,119,6,0.10);
 
   --text:          #0f172a;
-  --text2:         #374151;
-  --text3:         #9ca3af;
+  --text2:         #334155;
+  --text3:         #64748b;
 
   --shadow:        0 4px 20px rgba(0,0,0,0.08);
   --shadow-hover:  0 8px 28px rgba(0,0,0,0.13);
@@ -170,19 +170,21 @@ html:not(.dark) .skeleton {
 ::-webkit-scrollbar-thumb { background: var(--glass-strong); border-radius: 4px; }
 
 /* ── Inputs ──────────────────────────────────────────────────────────────── */
-input, select, textarea {
-  font-family: 'DM Sans', sans-serif;
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  color: var(--text);
-  border-radius: 10px;
-  transition: border-color 0.3s, background 0.3s, color 0.3s;
-}
-input::placeholder, textarea::placeholder { color: var(--text3); }
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--accent);
-  background: var(--glass-hover);
+@layer base {
+  input, select, textarea {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    color: var(--text);
+    border-radius: 10px;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+  }
+  input::placeholder, textarea::placeholder { color: var(--text3); }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--glass-hover);
+  }
 }
 [data-theme="dark"] select option,
 .dark select option { background: #1c2128; color: var(--text); }
@@ -214,3 +216,48 @@ html:not(.dark) select option { background: #fff; color: var(--text); }
   transition: background 0.3s, color 0.3s, border-color 0.3s;
 }
 .btn-ghost:hover { background: var(--glass-hover); color: var(--text); }
+
+/* ── CTA soft feathered left-to-right sweep + fade in/out ───────────────── */
+.cta-sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: box-shadow 0.4s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cta-sweep::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 132%;
+  background: linear-gradient(
+    90deg,
+    var(--cta-hover-bg, #4f46e5) 0%,
+    var(--cta-hover-bg, #4f46e5) 76%,
+    transparent 100%
+  );
+  transform: scaleX(0);
+  transform-origin: right center;
+  opacity: 0;
+  transition: transform 0.58s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.45s ease;
+  z-index: -1;
+  border-radius: inherit;
+}
+.cta-sweep:hover {
+  box-shadow: 0 10px 26px -10px rgba(79, 70, 229, 0.42);
+}
+.cta-sweep:hover::before,
+.cta-sweep:focus-visible::before {
+  transform: scaleX(1);
+  transform-origin: left center;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-sweep::before {
+    width: 100%;
+    background: var(--cta-hover-bg, #4f46e5);
+    transition: opacity 0.15s ease;
+    transform: scaleX(1);
+  }
+}

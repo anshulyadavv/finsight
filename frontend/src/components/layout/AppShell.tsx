@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
 import Logo from '@/components/ui/Logo';
 
 interface Props { children: React.ReactNode; }
@@ -35,16 +34,21 @@ export default function AppShell({ children }: Props) {
   const pathname = usePathname();
   const activeTab = ROUTE_MAP[pathname] || 'Dashboard';
 
-  // Ensure high-impact preloader displays for at least 2.5 seconds
-  const [minLoadingDone, setMinLoadingDone] = useState(false);
+  // Show splash preloader only once per browser session (or while auth is resolving)
+  const [minLoadingDone, setMinLoadingDone] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return sessionStorage.getItem('finsight-preloaded') === '1';
+  });
 
   useEffect(() => {
+    if (minLoadingDone) return;
     const timer = setTimeout(() => {
+      sessionStorage.setItem('finsight-preloaded', '1');
       setMinLoadingDone(true);
     }, 2500);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [minLoadingDone]);
 
   // Synchronize dashboard theme boundary to html root while inside AppShell
   useEffect(() => {
@@ -136,12 +140,11 @@ export default function AppShell({ children }: Props) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1"
+              className="flex-1 pb-12"
             >
               {children}
             </motion.main>
           </AnimatePresence>
-          <Footer />
         </div>
       ) : null}
     </AnimatePresence>

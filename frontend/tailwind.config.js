@@ -18,13 +18,6 @@ module.exports = {
           text:      '#e6edf3',
           textMuted: '#8b949e',
         },
-        orbix: {
-          purple:    '#8B5CF6',
-          bg:        '#f3f4f6',
-          card:      '#ffffff',
-          text:      '#0f172a',
-          textMuted: '#374151',
-        },
         // CSS variable wrappers for components that use var() via Tailwind
         background: 'var(--bg)',
         surface:    'var(--surface)',
