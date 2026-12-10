@@ -35,9 +35,9 @@ export class LoginDto {
 }
 
 export class RefreshTokenDto {
-  @ApiProperty()
-  @IsString()
-  refreshToken: string;
+  @ApiProperty({ required: false })
+  @IsOptional() @IsString()
+  refreshToken?: string;
 }
 
 export class ChangePasswordDto {

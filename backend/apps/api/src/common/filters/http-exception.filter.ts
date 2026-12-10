@@ -18,26 +18,33 @@ export class HttpExceptionFilter implements ExceptionFilter {
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
-    const message =
+    const isProd = process.env.NODE_ENV === 'production';
+
+    const rawMessage =
       exception instanceof HttpException
         ? exception.getResponse()
         : 'Internal server error';
 
+    const safeMessage =
+      status >= 500 && isProd
+        ? 'Internal server error'
+        : typeof rawMessage === 'object' && 'message' in (rawMessage as object)
+          ? (rawMessage as { message: string }).message
+          : rawMessage;
+
+    const safePath = req.path || req.url.split('?')[0];
+
     const errorBody = {
-      success:   false,
+      success: false,
       statusCode: status,
-      message:
-        typeof message === 'object' && 'message' in (message as object)
-          ? (message as { message: string }).message
-          : message,
-      path:      req.url,
+      message: safeMessage,
+      path: safePath,
       timestamp: new Date().toISOString(),
-      stack:     exception instanceof Error ? exception.stack : String(exception),
     };
 
     if (status >= 500) {
       this.logger.error(
-        `${req.method} ${req.url} → ${status}`,
+        `${req.method} ${safePath} -> ${status}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
     }

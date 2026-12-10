@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Delete, Param, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { CardsService } from './cards.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { User } from '../users/user.entity';
 
 @Controller('cards')
 @UseGuards(JwtAuthGuard)
@@ -8,17 +10,17 @@ export class CardsController {
   constructor(private readonly cardsService: CardsService) {}
 
   @Get()
-  async getCards(@Request() req: any) {
-    return this.cardsService.findAll(req.user.id);
+  async getCards(@CurrentUser() user: User) {
+    return this.cardsService.findAll(user.id);
   }
 
   @Post()
-  async createCard(@Request() req: any, @Body() body: any) {
-    return this.cardsService.create(req.user.id, body);
+  async createCard(@CurrentUser() user: User, @Body() body: any) {
+    return this.cardsService.create(user.id, body);
   }
 
   @Delete(':id')
-  async deleteCard(@Request() req: any, @Param('id') id: string) {
-    return this.cardsService.delete(req.user.id, id);
+  async deleteCard(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cardsService.delete(user.id, id);
   }
 }

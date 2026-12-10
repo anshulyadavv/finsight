@@ -175,38 +175,52 @@ export class TransactionsService {
   async bulkUploadCsv(userId: string, fileBuffer: Buffer): Promise<{
     created: number; failed: number; errors: string[];
   }> {
+    const MAX_ROWS = 2000;
     let records: Record<string, string>[];
     try {
       records = csvParse(fileBuffer, {
         columns: true,
         skip_empty_lines: true,
         trim: true,
+        to_line: MAX_ROWS + 1,
       }) as Record<string, string>[];
     } catch {
       throw new BadRequestException('Invalid CSV format');
+    }
+
+    if (records.length > MAX_ROWS) {
+      throw new BadRequestException(`CSV exceeds maximum limit of ${MAX_ROWS} rows`);
     }
 
     const results = { created: 0, failed: 0, errors: [] as string[] };
 
     for (const [i, row] of records.entries()) {
       try {
+        const amount = parseFloat(row.amount);
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 100000000) {
+          throw new Error('Invalid amount');
+        }
+        const parsedDate = row.date ? new Date(row.date) : null;
+        if (!parsedDate || isNaN(parsedDate.getTime())) {
+          throw new Error('Invalid date');
+        }
+
         const dto: CreateTransactionDto = {
-          amount:      parseFloat(row.amount),
-          merchant:    row.merchant || row.name,
-          description: row.description || row.note,
-          type:        this.parseType(row.type),
-          date:        row.date,
+          amount,
+          merchant: (row.merchant || row.name || '').slice(0, 255) || undefined,
+          description: (row.description || row.note || '').slice(0, 500) || undefined,
+          type: this.parseType(row.type),
+          date: parsedDate.toISOString().split('T')[0],
           paymentMethod: this.parsePaymentMethod(row.payment_method),
         };
-
-        if (isNaN(dto.amount)) throw new Error('Invalid amount');
-        if (!dto.date)         throw new Error('Missing date');
 
         await this.create(userId, dto);
         results.created++;
       } catch (e) {
         results.failed++;
-        results.errors.push(`Row ${i + 2}: ${(e as Error).message}`);
+        if (results.errors.length < 50) {
+          results.errors.push(`Row ${i + 2}: ${(e as Error).message}`);
+        }
       }
     }
 

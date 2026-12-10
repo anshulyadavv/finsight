@@ -65,16 +65,16 @@ export class NotificationsService {
     });
   }
 
-  async markAsRead(id: string) {
-    return this.notificationRepo.update(id, { isRead: true });
+  async markAsRead(userId: string, id: string) {
+    return this.notificationRepo.update({ id, user: { id: userId } }, { isRead: true });
   }
 
   async markAllAsRead(user: User) {
     return this.notificationRepo.update({ user: { id: user.id }, isRead: false }, { isRead: true });
   }
 
-  async archive(id: string) {
-    return this.notificationRepo.update(id, { isArchived: true });
+  async archive(userId: string, id: string) {
+    return this.notificationRepo.update({ id, user: { id: userId } }, { isArchived: true });
   }
 
   // ─── Alerts ──────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Post, Param, UseGuards, Body } from '@nestjs/common';
+import { Controller, Get, Patch, Param, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -21,8 +21,8 @@ export class NotificationsController {
 
   @Patch(':id/read')
   @ApiOperation({ summary: 'Mark notification as read' })
-  read(@Param('id') id: string) {
-    return this.svc.markAsRead(id);
+  read(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.svc.markAsRead(user.id, id);
   }
 
   @Patch('read-all')
@@ -33,7 +33,7 @@ export class NotificationsController {
 
   @Patch(':id/archive')
   @ApiOperation({ summary: 'Archive/Clear notification' })
-  archive(@Param('id') id: string) {
-    return this.svc.archive(id);
+  archive(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.svc.archive(user.id, id);
   }
 }

@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { CsrfGuard } from './common/guards/csrf.guard';
 import { ScheduleModule } from '@nestjs/schedule';
 import { BullModule } from '@nestjs/bull';
 import { CacheModule } from '@nestjs/cache-manager';
@@ -64,7 +66,7 @@ import mlConfig from './config/ml.config';
         migrations: [__dirname + '/database/migrations/*{.ts,.js}'],
         synchronize: cfg.get('database.synchronize'),
         logging: cfg.get('database.logging'),
-        ssl: cfg.get('database.ssl') ? { rejectUnauthorized: false } : false,
+        ssl: cfg.get('database.ssl') ? { rejectUnauthorized: true } : false,
       }),
     }),
 
@@ -125,5 +127,9 @@ import mlConfig from './config/ml.config';
     GoalsModule,
   ],
   controllers: [HealthController],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: CsrfGuard },
+  ],
 })
 export class AppModule {}

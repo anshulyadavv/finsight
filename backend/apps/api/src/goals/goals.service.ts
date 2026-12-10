@@ -7,6 +7,7 @@ import { Goal } from './goal.entity';
 import { GoalMember, GoalRole } from './goal-member.entity';
 import { GoalContribution } from './goal-contribution.entity';
 import { CreateGoalDto, UpdateGoalDto, AddContributionDto } from './dto/goal.dto';
+import { toSafePeerUser } from '../users/dto/safe-user.dto';
 import { TransactionsService } from '../transactions/transactions.service';
 import { CreateTransactionDto } from '../transactions/dto/transaction.dto';
 import { TransactionType, PaymentMethod } from '../transactions/transaction.entity';
@@ -39,18 +40,41 @@ export class GoalsService {
     return goal;
   }
 
-  async getGoals(userId: string): Promise<Goal[]> {
-    const memberships = await this.memberRepo.find({ where: { userId }, relations: ['goal', 'goal.members', 'goal.contributions'] });
-    return memberships.map(m => m.goal);
+  private sanitizeGoal(goal: Goal) {
+    return {
+      ...goal,
+      members: goal.members?.map((m) => ({
+        id: m.id,
+        goalId: m.goalId,
+        userId: m.userId,
+        role: m.role,
+        user: toSafePeerUser(m.user),
+      })),
+      contributions: goal.contributions?.map((c) => ({
+        id: c.id,
+        goalId: c.goalId,
+        userId: c.userId,
+        amount: c.amount,
+        date: c.date,
+        transactionId: c.transactionId,
+        createdAt: c.createdAt,
+        user: toSafePeerUser(c.user),
+      })),
+    };
   }
 
-  async getGoal(userId: string, id: string): Promise<Goal> {
+  async getGoals(userId: string) {
+    const memberships = await this.memberRepo.find({ where: { userId }, relations: ['goal', 'goal.members', 'goal.contributions'] });
+    return memberships.map(m => this.sanitizeGoal(m.goal));
+  }
+
+  async getGoal(userId: string, id: string) {
     const member = await this.memberRepo.findOne({ where: { userId, goalId: id } });
     if (!member) throw new ForbiddenException('You do not have access to this goal');
 
     const goal = await this.goalRepo.findOne({ where: { id }, relations: ['members', 'members.user', 'contributions', 'contributions.user'] });
     if (!goal) throw new NotFoundException('Goal not found');
-    return goal;
+    return this.sanitizeGoal(goal);
   }
 
   async updateGoal(userId: string, id: string, dto: UpdateGoalDto): Promise<Goal> {

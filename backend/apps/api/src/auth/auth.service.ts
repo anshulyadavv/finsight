@@ -62,6 +62,9 @@ export class AuthService {
   }
 
   async refreshTokens(dto: RefreshTokenDto): Promise<TokenPair> {
+    if (!dto.refreshToken) {
+      throw new UnauthorizedException('Missing refresh token');
+    }
     let payload: { sub: string; email: string };
     try {
       payload = this.jwtService.verify(dto.refreshToken, {
