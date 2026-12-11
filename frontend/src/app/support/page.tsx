@@ -1,8 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, Mail, MessageCircle, BookOpen, Zap } from 'lucide-react';
+import {
+  MailEnvelopeIcon,
+  BookMethodologyIcon,
+  SupportBeaconIcon,
+  SparkPulseIcon,
+  ArrowRightLineIcon,
+} from '@/components/ui/PremiumIcons';
 import LandingNav from '@/components/layout/LandingNav';
 import LandingFooter from '@/components/layout/LandingFooter';
 import BackHomeLink from '@/components/layout/BackHomeLink';
@@ -54,7 +60,9 @@ function FAQItem({ q, a, index }: { q: string; a: string; index: number }) {
           {q}
         </span>
         <div className={`flex-shrink-0 w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center transition-transform duration-300 ${open ? 'rotate-180 bg-violet-50 text-violet-600' : 'text-gray-400'}`}>
-          <ChevronDown size={18} />
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </div>
       </button>
       <AnimatePresence>
@@ -76,11 +84,12 @@ function FAQItem({ q, a, index }: { q: string; a: string; index: number }) {
 }
 
 export default function SupportPage() {
+  const shouldReduceMotion = useReducedMotion();
   const CARDS = [
-    { icon: Mail,          title: 'Email Support',   desc: 'Send us a note about a question or account issue.',       action: 'support@finsight.app',    href: 'mailto:support@finsight.app', color: 'bg-violet-50 text-violet-600' },
-    { icon: BookOpen,      title: 'How Finsight works', desc: 'Learn how to add your information and read forecasts.', action: 'Read the methodology', href: '/methodology', color: 'bg-blue-50 text-blue-600' },
-    { icon: MessageCircle, title: 'Bug Reports',     desc: 'Found a bug? Report it and help us improve',   action: 'bugs@finsight.app',        href: 'mailto:bugs@finsight.app', color: 'bg-emerald-50 text-emerald-600' },
-    { icon: Zap,           title: 'Feature Requests',desc: 'Suggest new features or improvements',         action: 'feedback@finsight.app',    href: 'mailto:feedback@finsight.app', color: 'bg-amber-50 text-amber-600' },
+    { icon: MailEnvelopeIcon,    title: 'Email Support',      desc: 'Send us a note about a question or account issue.',       action: 'support@finsight.app', href: 'mailto:support@finsight.app', color: 'bg-violet-50 text-violet-600' },
+    { icon: BookMethodologyIcon, title: 'How Finsight works', desc: 'Learn how to add your information and read forecasts.',   action: 'Read the methodology', href: '/methodology',              color: 'bg-blue-50 text-blue-600' },
+    { icon: SupportBeaconIcon,   title: 'Bug Reports',        desc: 'Found a bug? Report it and help us improve',              action: 'bugs@finsight.app',    href: 'mailto:bugs@finsight.app',    color: 'bg-emerald-50 text-emerald-600' },
+    { icon: SparkPulseIcon,      title: 'Feature Requests',   desc: 'Suggest new features or improvements',                    action: 'feedback@finsight.app',href: 'mailto:feedback@finsight.app',color: 'bg-amber-50 text-amber-600' },
   ];
 
   return (
@@ -101,24 +110,31 @@ export default function SupportPage() {
           {/* Contact cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-20">
             {CARDS.map(({ icon: Icon, title, desc, action, href, color }) => (
+              <motion.div
+                key={title}
+                whileHover={shouldReduceMotion ? undefined : { y: -4, scale: 1.01 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+                className="h-full"
+              >
               <Link 
-                key={title} 
                 href={href}
                 className="group p-8 bg-white rounded-[28px] border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col justify-between min-h-[220px]"
               >
                 <div>
                   <div className={`w-12 h-12 rounded-[14px] flex items-center justify-center mb-6 shadow-sm ${color}`}>
-                    <Icon size={22} strokeWidth={2.5} />
+                    <Icon size={20} />
                   </div>
                   <h3 className="text-[20px] font-black text-gray-900 tracking-tight mb-2">{title}</h3>
                   <p className="text-[14px] text-gray-500 font-medium leading-relaxed tracking-tight mb-6">{desc}</p>
                 </div>
                 <div className="flex items-center gap-2 text-[14px] font-bold text-gray-900 group-hover:gap-3 transition-all">
-                  {action} <ChevronRight size={14} className="text-gray-400 group-hover:text-gray-900" strokeWidth={3} />
+                  {action} <ArrowRightLineIcon size={14} className="text-gray-400 group-hover:text-gray-900 transition-colors" />
                 </div>
                 {/* Subtle Decorative Orb */}
                 <div className={`absolute -right-10 -bottom-10 w-32 h-32 rounded-full opacity-10 blur-2xl group-hover:scale-150 transition-transform duration-700 ${color.split(' ')[0]}`} />
               </Link>
+              </motion.div>
             ))}
           </div>
 
@@ -142,7 +158,7 @@ export default function SupportPage() {
               href="mailto:support@finsight.app"
               className="inline-flex items-center gap-2.5 bg-white text-slate-900 px-8 py-3.5 rounded-full text-[15px] font-semibold hover:bg-slate-100 transition-colors duration-200"
             >
-              <Mail size={17} />
+              <MailEnvelopeIcon size={17} />
               Contact Support
             </a>
           </div>

@@ -1,5 +1,5 @@
 'use client';
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { 
   Float, 
@@ -15,11 +15,14 @@ interface RobotProps {
   isPasswordFocused: boolean;
 }
 
-function RobotHead({ isPasswordFocused }: RobotProps) {
+function RobotHead({
+  isPasswordFocused,
+  pointerRef,
+}: RobotProps & { pointerRef: React.MutableRefObject<{ x: number; y: number }> }) {
   const headRef = useRef<THREE.Group>(null);
   const leftEyeRef = useRef<THREE.Mesh>(null);
   const rightEyeRef = useRef<THREE.Mesh>(null);
-  const { mouse, viewport } = useThree();
+  const { viewport } = useThree();
 
   // Target rotation for normal tracking
   const targetRotation = useRef(new THREE.Euler());
@@ -27,6 +30,7 @@ function RobotHead({ isPasswordFocused }: RobotProps) {
   useFrame((state) => {
     if (!headRef.current) return;
 
+    const mouse = pointerRef.current;
     if (isPasswordFocused) {
       // Rotate 180 degrees away
       targetRotation.current.set(0, Math.PI, 0);
@@ -111,6 +115,17 @@ function RobotHead({ isPasswordFocused }: RobotProps) {
 }
 
 export default function WatcherRobot({ isPasswordFocused }: RobotProps) {
+  const pointerRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      pointerRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerRef.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
+    };
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
   return (
     <div className="flex flex-col items-center select-none w-[200px] h-[300px] relative">
       <div className="w-full h-full">
@@ -121,7 +136,7 @@ export default function WatcherRobot({ isPasswordFocused }: RobotProps) {
           <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={1} castShadow />
           <pointLight position={[-10, -10, -10]} intensity={0.5} />
           
-          <RobotHead isPasswordFocused={isPasswordFocused} />
+          <RobotHead isPasswordFocused={isPasswordFocused} pointerRef={pointerRef} />
           
           <Environment preset="city" />
           <ContactShadows position={[0, -1.5, 0]} opacity={0.4} scale={10} blur={2} far={4} />
